@@ -1,0 +1,7 @@
+descriptor,n_failures_with,pct_of_failures,pct_of_all_test
+small_head,6,46.2,19.6
+touches_border,0,0.0,0.7
+extra_blobs,0,0.0,0.0
+low_skull_contrast,6,46.2,25.5
+poor_ellipse_fit,1,7.7,0.7
+over_estimate,7,53.8,53.6

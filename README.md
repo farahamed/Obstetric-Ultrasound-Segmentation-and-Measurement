@@ -57,17 +57,27 @@ Obstetric-Ultrasound-Segmentation-and-Measurement/
 │   ├── config.py             # Centralized paths, column names, image dimensions, random seed
 │   ├── data_prep/            # Duplicate cleaning, contour flood-fill, exam-grouped stratified split
 │   ├── preprocessing/        # Dimension standardization (+ mm/px scaling), normalization, despeckling
-│   ├── models/               # Baseline segmentation architectures and Dice + Weighted BCE losses
-│   ├── postprocessing/       # Contour extraction, cv2.fitEllipse, Ramanujan HC (mm)
-│   ├── evaluation/           # Confusion matrix, Sensitivity, Specificity, F1/DSC, AUC-ROC, HD, AD, MD
-│   └── clinical/             # Verburg et al. (2008) 10th/90th percentile reference charts & clinician GUI
+│   ├── models/               # Baseline U-Net, ResNet-34 U-Net (ImageNet encoder), losses, trainer,
+│   │                         #   run_phase3_training.py (CLI for all Phase 3 runs)
+│   ├── postprocessing/       # Contour extraction, cv2.fitEllipse, Ramanujan HC (mm),
+│   │                         #   validation-only threshold calibration (threshold_calibration.py)
+│   ├── evaluation/           # Confusion matrix, Sensitivity, Specificity, F1/DSC, AUC-ROC, HD, AD, MD,
+│   │                         #   per-image & band specificity, bootstrap CIs, Bland-Altman, Wilcoxon
+│   ├── explainability/       # Phase 3: Seg-Grad-CAM and occlusion sensitivity on HC
+│   └── clinical/             # OPTIONAL Verburg et al. (2008) clinician GUI — optional in the brief, not built
+├── checkpoints/              # Phase 2 baselines (baseline_unet_*.pt, extra seeds p2_baseline_*_s43/44.pt)
+│                             #   and Phase 3 models (p3_e1_resnet34_pre_s42/43/44.pt = final ensemble, p3_e2_*, p3_e3_*)
 ├── reports/
 │   ├── figures/              # Generated plots, overlays, and confusion matrices
 │   ├── phase1_report.pdf     # Phase 1 written report
 │   ├── phase1_presentation.pdf / .pptx
 │   ├── hc18_csv_schema_summary.csv
 │   ├── hc18_image_dimensions.csv
-│   └── phase2_report.md      # Phase 2 report template
+│   ├── phase2_report.md      # Phase 2 report (data prep, baseline model, evaluation, statistics)
+│   ├── phase3_report.md      # Phase 3 report (improved model, final test, explainability, error analysis)
+│   ├── phase3_*.csv          # Phase 3 training runs, validation selection, test summaries, statistics
+│   ├── test_*.csv            # Test-set metrics, per-image predictions, statistical summary, paired tests
+│   └── val_threshold_*.csv   # Validation-only threshold calibration results
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -86,13 +96,45 @@ pip install -r requirements.txt
 
 ---
 
+## Reproducing the Results
+
+Run from the repository root (each step reads the outputs of the previous one):
+
+```bash
+python src/data_prep/run_data_prep.py                 # dedup, solid masks, exam-grouped split
+python src/preprocessing/run_preprocessing.py         # resize + mm/px recalibration, normalization, despeckling
+python src/models/run_training.py                     # train baseline U-Net (raw_norm and despeckled arms)
+python src/postprocessing/run_postprocessing.py       # ellipse fitting + HC (mm) + biometric metrics (test)
+python src/evaluation/run_evaluation.py               # pixel metrics, ROC, literature comparison
+python src/evaluation/run_statistics.py               # bootstrap CIs, Bland-Altman, Wilcoxon (CPU, CSVs only)
+python src/postprocessing/threshold_calibration.py --arm raw_norm   # VALIDATION-only threshold sweep
+```
+
+Phase 3 (full command list in `reports/phase3_report.md`, Section 8):
+
+```bash
+python src/models/run_phase3_training.py --arch resnet34_unet --pretrained --height 256 --width 384 \
+    --epochs 15 --lr 5e-4 --batch-size 8 --pos-weight 1.0 --amp --seed 42 --run-name p3_e1_resnet34_pre_s42
+python src/evaluation/run_phase3_evaluation.py select --models phase3_ensemble=p3_e1_resnet34_pre_s42.pt,p3_e1_resnet34_pre_s43.pt,p3_e1_resnet34_pre_s44.pt
+python src/evaluation/run_phase3_evaluation.py test --models phase3_final=p3_e1_resnet34_pre_s42.pt,p3_e1_resnet34_pre_s43.pt,p3_e1_resnet34_pre_s44.pt --fixed-threshold phase3_final:0.55
+python src/explainability/run_explainability.py --checkpoint p3_e1_resnet34_pre_s42.pt --label phase3_s42 --threshold 0.60
+python src/evaluation/run_error_analysis.py --label phase3_final --checkpoints p3_e1_resnet34_pre_s42.pt p3_e1_resnet34_pre_s43.pt p3_e1_resnet34_pre_s44.pt --threshold 0.55
+```
+
+The pretrained ResNet-34 weights are downloaded automatically by PyTorch the first time (`~/.cache/torch/hub/checkpoints/resnet34-*.pth`).
+
+The notebooks in `notebooks/` run the same steps with explanations and figures.
+The test split is used only for final evaluation; thresholds, filters and models are selected on the validation split.
+
+---
+
 ## Project Roadmap
 
 1. **Phase 1 (Completed):** Problem formulation, literature review, and HC18 EDA (`notebooks/01_phase1_eda.ipynb`, `reports/phase1_report.pdf`).
-2. **Phase 2 (In Progress):**
-   - Clean 3 exact duplicate groups, flood-fill hollow ellipse annotations into solid binary masks (`1`=head, `0`=background), standardize dimensions with calibrated `mm/px` adjustment, normalize intensities, and apply edge-preserving speckle filtering.
-   - Leakage-free **70% / 15% / 15%** Train / Validation / Internal Test split grouped by exam numeric prefix ID and stratified across HC size/trimester bins.
-   - Handle foreground/background pixel imbalance (Dice Loss + Weighted BCE) and trimester distribution imbalance (stratified split + geometric/intensity augmentations).
-   - Train baseline segmentation model, fit least-squares ellipses (`cv2.fitEllipse`), and compute physical HC via Ramanujan's perimeter approximation.
-   - Report pixel metrics (Confusion Matrix, Sensitivity, Specificity, F1/DSC, AUC-ROC) and biometric metrics (DSC %, HD mm, AD mm, MD mm) vs. van den Heuvel et al. (2018) and Sobhaninia et al. (2019).
-3. **Phase 3 (Planned):** Systematic despeckling ablation study, advanced architectures, and a clinician GUI comparing predicted HC (mm) + gestational age against Verburg et al. (2008) 10th/90th percentile reference growth charts.
+2. **Phase 2 (Completed):** Deduplication (999 → 994), solid mask generation (incl. 4 border-clipped repairs), 256×384 standardization with mm/px recalibration, robust normalization, Perona-Malik despeckling arm, leakage-free exam-grouped HC-stratified 70/15/15 split, baseline U-Net with Dice + weighted BCE, ellipse fitting + Ramanujan HC, pixel and biometric evaluation vs. van den Heuvel et al. (2018) and Sobhaninia et al. (2019), with bootstrap CIs and paired significance tests (`reports/phase2_report.md`).
+   - Internal test (n = 153), raw-normalized arm: DSC 97.16%, mean HC error 2.83 mm (95% CI 2.44–3.26), bias +1.65 mm.
+   - Despeckling (Perona-Malik): worse for the seed-42 models (p = 0.0016), but the Phase 3 seed study showed no consistent difference across seeds; raw_norm is kept as the simpler input.
+3. **Phase 3 (Completed, `reports/phase3_report.md`):** ImageNet-pretrained ResNet-34 U-Net at 256×384 (transfer learning), pos_weight 1.0, validation-calibrated threshold, 3-seed ensemble; all choices made on validation, test used once.
+   - Internal test (n = 153): DSC 97.52%, HD 1.40 mm, mean HC error **2.08 mm** (95% CI 1.72–2.53; baseline 2.83), bias **+0.12 mm** (baseline +1.65), AD > 5 mm in 8 images (baseline 22); paired Wilcoxon p < 0.001.
+   - Explainability: Seg-Grad-CAM (mask and boundary targets) and occlusion sensitivity on HC. Error analysis of 13 failures in 3 groups with clinical implications.
+   - **Optional, not built:** clinician GUI with Verburg et al. (2008) percentile charts (`src/clinical/`), higher-EPI despeckling.

@@ -1,0 +1,8 @@
+filename,hc_ref_mm,max_abs_delta_hc_mm,occlusion_energy_in_head_region
+138_HC.png,83.66,1.0,0.9849
+240_HC.png,160.0,4.66,0.906
+860_HC.png,272.92,4.9,0.9736
+859_HC.png,258.5,10.26,0.9357
+962_HC.png,310.77,6.14,0.9742
+10_2HC.png,52.96,48.34,0.2519
+999_HC.png,339.07,5.91,0.9583

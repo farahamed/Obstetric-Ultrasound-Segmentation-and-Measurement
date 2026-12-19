@@ -1,0 +1,14 @@
+{
+  "criterion": "ad_mean_mm",
+  "threshold": 0.6,
+  "exclude_border_points": false,
+  "val_ad_mean_mm": 2.0165,
+  "val_md_mean_mm": -0.3233,
+  "val_dsc_ellipse_mean_pct": 97.6664,
+  "val_n_ad_gt_5mm": 10,
+  "val_ad_mean_mm_at_default": 2.1461,
+  "val_md_mean_mm_at_default": 0.7501,
+  "arm": "raw_norm",
+  "checkpoint": "p3_e2_resnet34_scratch_s42.pt",
+  "tag": "p3_e2"
+}

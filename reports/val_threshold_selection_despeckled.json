@@ -1,0 +1,13 @@
+{
+  "criterion": "ad_mean_mm",
+  "threshold": 0.7,
+  "exclude_border_points": false,
+  "val_ad_mean_mm": 2.1502,
+  "val_md_mean_mm": 0.382,
+  "val_dsc_ellipse_mean_pct": 97.4371,
+  "val_n_ad_gt_5mm": 12,
+  "val_ad_mean_mm_at_default": 3.1559,
+  "val_md_mean_mm_at_default": 2.6961,
+  "arm": "despeckled",
+  "checkpoint": "baseline_unet_despeckled.pt"
+}

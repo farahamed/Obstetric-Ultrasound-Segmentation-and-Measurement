@@ -1,0 +1,14 @@
+{
+  "criterion": "ad_mean_mm",
+  "threshold": 0.7,
+  "exclude_border_points": false,
+  "val_ad_mean_mm": 2.141,
+  "val_md_mean_mm": -0.2416,
+  "val_dsc_ellipse_mean_pct": 97.4447,
+  "val_n_ad_gt_5mm": 17,
+  "val_ad_mean_mm_at_default": 2.8169,
+  "val_md_mean_mm_at_default": 2.0044,
+  "arm": "raw_norm",
+  "checkpoint": "p2_baseline_raw_norm_s43.pt",
+  "tag": "p2_baseline_s43"
+}

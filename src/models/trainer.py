@@ -20,6 +20,7 @@ from torch.utils.data import DataLoader
 from src.config import FIGURES_DIR, PROCESSED_DATA_DIR, PROJECT_ROOT, RANDOM_SEED, REPORTS_DIR
 from src.models.dataset import build_dataloaders
 from src.models.losses import DiceBCELoss, batch_dice_and_iou
+from src.models.resnet_unet import ResNet34UNet
 from src.models.unet import BaselineUNet, count_parameters
 
 CHECKPOINTS_DIR = PROJECT_ROOT / "checkpoints"
@@ -43,6 +44,34 @@ class TrainConfig:
     use_stratum_sampler: bool = True
     early_stopping_patience: int = 7
     seed: int = RANDOM_SEED
+    # ---- Phase 3 additions (defaults reproduce the Phase 2 baseline exactly) ----
+    architecture: str = "baseline_unet"  # 'baseline_unet' or 'resnet34_unet'
+    encoder_pretrained: bool = True  # resnet34_unet only: start from ImageNet weights
+    decoder_dropout: float = 0.1  # resnet34_unet only: dropout on the deepest encoder features
+    pos_weight_override: Optional[float] = None  # None = background/foreground ratio of train masks
+    amp: bool = False  # mixed precision (fp16 on CUDA, bf16 on CPU) for faster training
+    run_name: Optional[str] = None  # checkpoint / history file stem; None = 'baseline_unet_{arm}'
+
+
+def build_model(cfg: Dict, pretrained_override: Optional[bool] = None) -> torch.nn.Module:
+    """Create the architecture described by a TrainConfig (or a checkpoint's saved config dict)."""
+    arch = cfg.get("architecture", "baseline_unet")
+    if arch == "baseline_unet":
+        return BaselineUNet(
+            in_channels=1,
+            out_channels=1,
+            base_channels=int(cfg["base_channels"]),
+            bottleneck_dropout=float(cfg["bottleneck_dropout"]),
+        )
+    if arch == "resnet34_unet":
+        pretrained = cfg.get("encoder_pretrained", True) if pretrained_override is None else pretrained_override
+        return ResNet34UNet(pretrained=bool(pretrained), dropout=float(cfg.get("decoder_dropout", 0.1)))
+    raise ValueError(f"Unknown architecture: {arch}")
+
+
+def run_name_for(cfg: "TrainConfig") -> str:
+    """File stem used for the checkpoint and training-history CSV of a run."""
+    return cfg.run_name or f"baseline_unet_{cfg.image_arm}"
 
 
 def seed_everything(seed: int = RANDOM_SEED) -> None:
@@ -60,6 +89,8 @@ def _run_epoch(
     criterion: torch.nn.Module,
     device: torch.device,
     optimizer: Optional[torch.optim.Optimizer] = None,
+    amp: bool = False,
+    scaler: Optional["torch.amp.GradScaler"] = None,
 ) -> Dict[str, float]:
     """Run one training or validation epoch and return mean loss, Dice, and IoU."""
     is_train = optimizer is not None
@@ -77,14 +108,27 @@ def _run_epoch(
             masks = batch["mask"].to(device)
             bs = imgs.size(0)
 
-            logits = model(imgs)
+            if amp:
+                amp_dtype = torch.float16 if device.type == "cuda" else torch.bfloat16
+                with torch.autocast(device_type=device.type, dtype=amp_dtype):
+                    logits = model(imgs)
+                logits = logits.float()  # loss and metrics always in float32
+            else:
+                logits = model(imgs)
             loss = criterion(logits, masks)
 
             if is_train:
                 optimizer.zero_grad(set_to_none=True)
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
-                optimizer.step()
+                if scaler is not None:
+                    scaler.scale(loss).backward()
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
+                    optimizer.step()
 
             dice, iou = batch_dice_and_iou(logits, masks)
             total_loss += float(loss.item()) * bs
@@ -106,7 +150,11 @@ def train_baseline_model(
     checkpoints_dir: Path = CHECKPOINTS_DIR,
     reports_dir: Path = REPORTS_DIR,
 ) -> Tuple[BaselineUNet, pd.DataFrame, Path]:
-    """Train BaselineUNet end-to-end, save best checkpoint by validation Dice, and log history."""
+    """Train the configured model end-to-end, save best checkpoint by validation Dice, log history.
+
+    Despite its historical name, this trains any architecture in ``build_model`` (Phase 3 adds
+    ``resnet34_unet``). Checkpoint and history file names come from ``run_name_for(cfg)``.
+    """
     seed_everything(cfg.seed)
     checkpoints_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -123,12 +171,11 @@ def train_baseline_model(
         seed=cfg.seed,
     )
 
-    model = BaselineUNet(
-        in_channels=1,
-        out_channels=1,
-        base_channels=cfg.base_channels,
-        bottleneck_dropout=cfg.bottleneck_dropout,
-    ).to(device)
+    model = build_model(asdict(cfg)).to(device)
+    if cfg.pos_weight_override is not None:
+        print(f"Overriding training pos_weight {pos_weight:.3f} -> {cfg.pos_weight_override:.3f}")
+        pos_weight = float(cfg.pos_weight_override)
+    scaler = torch.amp.GradScaler("cuda") if (cfg.amp and device.type == "cuda") else None
 
     criterion = DiceBCELoss(
         pos_weight=pos_weight,
@@ -145,21 +192,23 @@ def train_baseline_model(
 
     n_params = count_parameters(model)
     print(
-        f"\n=== Training BaselineUNet [{cfg.image_arm}] | device={device} | "
+        f"\n=== Training {cfg.architecture} [{run_name_for(cfg)}] | device={device} | amp={cfg.amp} | "
         f"input={input_size} | params={n_params:,} | pos_weight={pos_weight:.3f} ==="
     )
 
     best_val_dice = -1.0
     best_epoch = 0
     epochs_no_improve = 0
-    ckpt_path = checkpoints_dir / f"baseline_unet_{cfg.image_arm}.pt"
+    ckpt_path = checkpoints_dir / f"{run_name_for(cfg)}.pt"
     history_rows: List[Dict[str, float]] = []
 
     t_start = time.perf_counter()
     for epoch in range(1, cfg.epochs + 1):
         t_ep = time.perf_counter()
-        train_m = _run_epoch(model, loaders["train"], criterion, device, optimizer=optimizer)
-        val_m = _run_epoch(model, loaders["val"], criterion, device, optimizer=None)
+        train_m = _run_epoch(
+            model, loaders["train"], criterion, device, optimizer=optimizer, amp=cfg.amp, scaler=scaler
+        )
+        val_m = _run_epoch(model, loaders["val"], criterion, device, optimizer=None, amp=cfg.amp)
         current_lr = float(optimizer.param_groups[0]["lr"])
         scheduler.step()
         ep_sec = time.perf_counter() - t_ep
@@ -218,7 +267,10 @@ def train_baseline_model(
     )
 
     history_df = pd.DataFrame(history_rows)
-    history_df.to_csv(reports_dir / f"training_history_{cfg.image_arm}.csv", index=False)
+    hist_name = (
+        f"training_history_{cfg.image_arm}.csv" if cfg.run_name is None else f"training_history_{cfg.run_name}.csv"
+    )
+    history_df.to_csv(reports_dir / hist_name, index=False)
 
     # Reload best weights before returning
     best_ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
@@ -230,17 +282,13 @@ def load_trained_model(
     checkpoint_path: Path,
     device: Optional[torch.device] = None,
 ) -> Tuple[BaselineUNet, Dict]:
-    """Load a saved BaselineUNet checkpoint and return (model, checkpoint_dict)."""
+    """Load a saved checkpoint (any architecture) and return (model, checkpoint_dict)."""
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
     cfg = ckpt["config"]
-    model = BaselineUNet(
-        in_channels=1,
-        out_channels=1,
-        base_channels=int(cfg["base_channels"]),
-        bottleneck_dropout=float(cfg["bottleneck_dropout"]),
-    ).to(device)
+    # pretrained_override=False: weights come from the checkpoint, no download needed.
+    model = build_model(cfg, pretrained_override=False).to(device)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
     return model, ckpt

@@ -1,0 +1,14 @@
+{
+  "criterion": "ad_mean_mm",
+  "threshold": 0.55,
+  "exclude_border_points": false,
+  "val_ad_mean_mm": 1.7293,
+  "val_md_mean_mm": 0.0069,
+  "val_dsc_ellipse_mean_pct": 97.9203,
+  "val_n_ad_gt_5mm": 6,
+  "val_ad_mean_mm_at_default": 1.761,
+  "val_md_mean_mm_at_default": 0.4192,
+  "arm": "raw_norm",
+  "checkpoint": "p3_e1_resnet34_pre_s43.pt",
+  "tag": "phase3_s43"
+}

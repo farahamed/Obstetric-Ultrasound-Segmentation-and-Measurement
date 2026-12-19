@@ -58,9 +58,9 @@ class UpBlock(nn.Module):
 class BaselineUNet(nn.Module):
     """Lightweight 4-stage 2D U-Net for binary fetal head segmentation.
 
-    Default channel width ``base_channels=16`` produces ~1.94M parameters (channels:
-    16 -> 32 -> 64 -> 128 -> bottleneck 256), offering fast convergence on CPU or GPU
-    while capturing multi-scale cranial context across all three trimesters.
+    The Phase 2 baseline is trained with ``base_channels=8`` (set in ``TrainConfig``), giving
+    491,729 trainable parameters (channels 8 -> 16 -> 32 -> 64 -> bottleneck 128). The class
+    default ``base_channels=16`` gives ~1.94M parameters (16 -> 32 -> 64 -> 128 -> 256).
     """
 
     def __init__(

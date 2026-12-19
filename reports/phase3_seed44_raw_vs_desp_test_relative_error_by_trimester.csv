@@ -1,0 +1,7 @@
+model,trimester,n_images,ad_mean_mm,md_mean_mm,rel_err_mean_pct,rel_err_median_pct
+p2_raw_s44_t050,1st Trimester (<100 mm),30,2.56,1.44,3.78,2.31
+p2_raw_s44_t050,2nd Trimester (100-250 mm),96,2.9,2.57,1.63,1.58
+p2_raw_s44_t050,3rd Trimester (>250 mm),27,6.38,6.05,2.12,1.57
+p2_desp_s44_t050,1st Trimester (<100 mm),30,2.42,1.33,3.5,2.52
+p2_desp_s44_t050,2nd Trimester (100-250 mm),96,2.66,2.23,1.5,1.4
+p2_desp_s44_t050,3rd Trimester (>250 mm),27,6.38,5.83,2.13,2.05

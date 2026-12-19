@@ -85,9 +85,11 @@ Two parallel processed datasets (`images_raw_norm/` and `images_despeckled/` usi
 - **Input Resolution:** `128 × 192` grayscale `[0, 1]` (preserving HC18 aspect ratio).
 - **Optimizer & Schedule:** `AdamW` (`lr = 2e-3`, `weight_decay = 1e-4`), `CosineAnnealingLR` (`eta_min = 1e-5`), gradient norm clipping (`max_norm = 2.0`).
 - **Batch Size / Epochs / Seed:** `batch_size = 16`, `epochs = 18`, `early_stopping_patience = 7`, `RANDOM_SEED = 42`, CPU training (~6.2 min per arm).
-- **Validation Convergence:** Both arms peaked cleanly at Epoch 14 without overfitting (`reports/figures/baseline_training_curves.png`):
-  - **Raw Normalized (`raw_norm`):** Best Val Dice = **`97.18%`**, Val IoU = **`94.58%`**, Val Loss = `0.05600`.
-  - **Despeckled (`despeckled`):** Best Val Dice = **`96.83%`**, Val IoU = **`93.99%`**, Val Loss = `0.05858`.
+- **Validation Convergence:** Both arms reached their best validation Dice at Epoch 14 without overfitting (`reports/figures/baseline_training_curves.png`, `reports/baseline_training_summary.csv`):
+  - **Raw Normalized (`raw_norm`):** Best Val Dice = **`97.00%`**, Val IoU = **`94.27%`**, Val Loss = `0.05698`.
+  - **Despeckled (`despeckled`):** Best Val Dice = **`97.01%`**, Val IoU = **`94.28%`**, Val Loss = `0.05628`.
+  - Validation Dice stays above training Dice throughout because training images are augmented, dropout is active and the stratum sampler over-draws the hardest (smallest and largest) heads. Early stopping never triggered and training loss was still decreasing at epoch 18, so the model is limited by capacity, resolution and training time rather than by overfitting.
+  - *Reproducibility note:* each arm was trained once (seed 42). Re-training on a different machine produced noticeably different test results for the same configuration, so Phase 3 reports results over several seeds.
 
 ### 4.3 Postprocessing & Physical HC Measurement (`src/postprocessing/ellipse_fitting.py`)
 1. Bilinearly upsample predicted soft probability maps from `128 × 192` back to each scan's **native original resolution** (`~800 × 540`) for exact evaluation against full-resolution expert masks using native `pixel size (mm/px)`.
@@ -102,59 +104,104 @@ Two parallel processed datasets (`images_raw_norm/` and `images_despeckled/` usi
 
 ## 5. Evaluation Results & Comparison with Reference Baselines
 
-All metrics below were computed on the strictly held-out **Internal Test Split (`n = 153` unseen images across `117` unseen exams; `66,083,122` native pixels)** via `notebooks/04_evaluation_and_comparison.ipynb`.
+All metrics below were computed on the strictly held-out **Internal Test Split (`n = 153` unseen images across `117` unseen exams; `66,083,122` native pixels)** via `notebooks/04_evaluation_and_comparison.ipynb`, using the checkpoints in `checkpoints/` (`baseline_unet_raw_norm.pt`, `baseline_unet_despeckled.pt`). All test CSVs and figures in `reports/` were regenerated from these exact checkpoints so that every number in this report matches the saved models.
 
 ### 5.1 Pixel-Level Classification Metrics (Internal Test Set, `n = 153`)
 
+Pooled over all test pixels (the confusion matrix requested in the project brief):
+
 | Input Arm | TN (px) | FP (px) | FN (px) | TP (px) | Sensitivity (%) | Specificity (%) | Precision (%) | F1 / Pixel DSC (%) | Accuracy (%) | AUC-ROC |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Raw Normalized (`raw_norm`)** | 46,085,316 | 539,399 | 531,157 | 18,927,250 | 97.27% | **98.84%** | **97.23%** | **97.25%** | **98.38%** | **0.99893** |
-| **Despeckled (`despeckled`)** | 46,000,799 | 623,916 | 468,657 | 18,989,750 | **97.59%** | 98.66% | 96.82% | 97.20% | 98.35% | 0.99887 |
+| **Raw Normalized (`raw_norm`)** | 46,019,737 | 604,978 | 456,832 | 19,001,575 | 97.65% | **98.70%** | **96.91%** | **97.28%** | **98.39%** | **0.99897** |
+| **Despeckled (`despeckled`)** | 45,958,293 | 666,422 | 432,893 | 19,025,514 | **97.78%** | 98.57% | 96.62% | 97.19% | 98.34% | 0.99895 |
 
-- Confusion Matrices: `reports/figures/confusion_matrix.png`
-- ROC Curves (full & zoomed high-TPR operating region): `reports/figures/roc_curves.png`
+Because pooled metrics are dominated by large heads and by easy background far from the skull, we also report **per-image** metrics (mean ± SD over the 153 images, every head weighted equally) and a **band specificity** computed only on background pixels inside the head bounding box enlarged by 20% on each side (the hard negatives next to the skull):
+
+| Input Arm | Sensitivity per image (%) | Specificity per image (%) | Dice per image (%) | Band Specificity, pooled (%) | Band Specificity per image (%) |
+|---|---:|---:|---:|---:|---:|
+| `raw_norm` | 97.38 ± 2.97 | 98.65 ± 1.04 | 96.82 ± 2.73 | 97.66 | 97.26 ± 3.25 |
+| `despeckled` | 97.25 ± 6.40 | 98.51 ± 1.15 | 96.48 ± 5.45 | 97.42 | 97.04 ± 3.53 |
+
+- Band specificity is about 1 point lower than pooled specificity, confirming that the pooled value is inflated by trivially easy background. AUC-ROC (≈ 0.999 for both arms) is at its ceiling and cannot separate the two models.
+- Confusion matrices: `reports/figures/confusion_matrix.png`; ROC curves: `reports/figures/roc_curves.png`; per-image values: `reports/test_pixel_metrics_per_image_{arm}.csv`.
 
 ### 5.2 Biometric Metrics & Literature Comparison
 
-| Method | Pipeline | Eval Split | DSC (%) | HD (mm) | HD95 (mm) | Mean AD (mm) | Median AD (mm) | Mean MD (mm) |
+| Method | Pipeline | Eval Split | DSC (%) | HD (mm) | HD95 (mm) | Mean AD (mm) [95% CI] | Median AD (mm) | Mean MD (mm) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | van den Heuvel et al. (2018) | Haar + Random Forest + Hough + Ellipse fit | Official HC18 Test (`n=335`) | 97.00% | — | — | 2.80 | — | — |
 | Sobhaninia et al. (2019) | Multi-task Link-Net CNN + Ellipse Tuner | Official HC18 Test (`n=335`) | 96.84% | — | — | **2.12** | — | — |
-| **Our Baseline U-Net (`raw_norm`)** | 4-stage U-Net (492k) + `cv2.fitEllipse` | Internal Test (`n=153`) | **97.12% ± 2.34%** | **1.65 ± 1.01** | **1.53** | **2.45 ± 2.55** | **1.88** | **+1.00 ± 3.40** |
-| **Our Baseline U-Net (`despeckled`)** | Perona-Malik + 4-stage U-Net + `cv2.fitEllipse` | Internal Test (`n=153`) | 96.61% ± 8.12% | 1.79 ± 2.03 | 1.67 | 3.27 ± 4.36 | 2.25 | +1.74 ± 5.17 |
+| **Our Baseline U-Net (`raw_norm`)** | 4-stage U-Net (492k) + `cv2.fitEllipse` | Internal Test (`n=153`) | **97.16% ± 2.40%** | **1.70 ± 1.12** | **1.56** | **2.83 ± 2.65** [2.44, 3.26] | **2.24** | **+1.65 ± 3.51** |
+| **Our Baseline U-Net (`despeckled`)** | Perona-Malik + 4-stage U-Net + `cv2.fitEllipse` | Internal Test (`n=153`) | 96.70% ± 6.41% | 1.72 ± 1.46 | 1.59 | 3.27 ± 3.88 [2.69, 3.93] | 2.38 | +2.19 ± 4.58 |
 
-*Note:* Direct numeric comparisons with van den Heuvel et al. (2018) and Sobhaninia et al. (2019) should be interpreted cautiously because the official HC18 test set (`n = 335`) does not publicly release ground-truth labels; our evaluation uses our strictly exam-disjoint internal test split (`n = 153`).
+*95% CIs are percentile bootstrap intervals (5,000 resamples of the 153 test images, seed 42; `src/evaluation/run_statistics.py`, `reports/test_statistical_summary.csv`).*
+
+**How to read the literature comparison.** The official HC18 test labels are not public, so our numbers come from our own exam-disjoint internal test split and are *indicative*, not a head-to-head comparison. Within that caveat: the `raw_norm` baseline's DSC (97.16%) is in line with both papers; its mean AD confidence interval (2.44–3.26 mm) **contains** van den Heuvel et al.'s 2.80 mm and lies **above** Sobhaninia et al.'s 2.12 mm. The defensible statement is therefore that the baseline is **comparable to van den Heuvel et al. (2018) and not yet as accurate as Sobhaninia et al. (2019)** in HC error.
 
 #### Trimester-Stratified Biometric Performance (`n = 153`)
 
-| Model | Trimester Stage | Images | DSC (%) | HD (mm) | Mean AD (mm) | Mean MD (mm) | van den Heuvel (2018) AD (mm) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `BaselineUNet (raw_norm)` | 1st Trimester (`<100 mm`) | 30 | **94.15%** | **1.66** | **2.86** | +0.75 | 3.10 |
-| `BaselineUNet (raw_norm)` | 2nd Trimester (`100–250 mm`) | 96 | **97.94%** | **1.34** | **1.89** | +0.87 | 2.40 |
-| `BaselineUNet (raw_norm)` | 3rd Trimester (`>250 mm`) | 27 | **97.49%** | **2.74** | **4.00** | +1.75 | 4.80 |
-| `BaselineUNet (despeckled)` | 1st Trimester (`<100 mm`) | 30 | 91.89% | 2.11 | 4.05 | -0.48 | 3.10 |
-| `BaselineUNet (despeckled)` | 2nd Trimester (`100–250 mm`) | 96 | 97.86% | 1.40 | 2.43 | +1.77 | 2.40 |
-| `BaselineUNet (despeckled)` | 3rd Trimester (`>250 mm`) | 27 | 97.39% | 2.84 | 5.39 | +4.13 | 4.80 |
+| Model | Trimester Stage | Images | DSC (%) | HD (mm) | Mean AD (mm) | Mean MD (mm) | Mean relative error (%) | van den Heuvel (2018) AD (mm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `BaselineUNet (raw_norm)` | 1st Trimester (`<100 mm`) | 30 | **94.46%** | **1.57** | **2.70** | +1.27 | **3.95** | 3.10 |
+| `BaselineUNet (raw_norm)` | 2nd Trimester (`100–250 mm`) | 96 | **97.93%** | **1.37** | **2.27** | +1.56 | **1.29** | 2.40 |
+| `BaselineUNet (raw_norm)` | 3rd Trimester (`>250 mm`) | 27 | 97.41% | 3.00 | **4.99** | +2.39 | **1.67** | 4.80 |
+| `BaselineUNet (despeckled)` | 1st Trimester (`<100 mm`) | 30 | 92.44% | 1.86 | 3.54 | +0.35 | 5.34 | 3.10 |
+| `BaselineUNet (despeckled)` | 2nd Trimester (`100–250 mm`) | 96 | 97.82% | 1.44 | 2.49 | +1.93 | 1.41 | 2.40 |
+| `BaselineUNet (despeckled)` | 3rd Trimester (`>250 mm`) | 27 | **97.44%** | **2.56** | 5.76 | +5.14 | 1.91 | 4.80 |
+
+Relative error (AD as % of true HC, `reports/test_relative_error_by_trimester.csv`) shows that the **1st trimester is the hardest stage relative to head size** (≈ 4% vs ≈ 1.3–1.7%), even though the 3rd trimester has the largest error in millimetres.
 
 - Literature & trimester comparison chart: `reports/figures/literature_comparison.png`
 - Qualitative ellipse overlays & Bland-Altman plots: `reports/figures/postprocessing_ellipse_overlays.png`, `reports/figures/biometric_bland_altman_and_scatter.png`
 
-### 5.3 Key Findings & Error Analysis
-1. **Least-squares ellipse fitting improves segmentation overlap on both arms:** Converting cleaned U-Net masks to fitted ellipses improved mean DSC from `96.82% -> 97.12%` (`+0.30%`) on `raw_norm` and `96.30% -> 96.61%` (`+0.31%`) on `despeckled`, confirming that geometric fitting smoothly bridges shadowed skull arcs.
-2. **Experimental answer to our speckle-reduction hypothesis:** Aggressive Perona-Malik Anisotropic Diffusion (`EPI = 0.6699`) slightly improved global pixel sensitivity (`97.59% vs. 97.27%`) and outperformed `raw_norm` on several noisy 2nd/3rd-trimester scans (e.g., `895_2HC.png`: `8.68 mm vs. 10.80 mm`; `672_HC.png`: `8.03 mm vs. 10.04 mm`). However, on a faint, small 1st-trimester scan (`10_2HC.png`, `GT HC = 62.31 mm`), over-smoothing erased the thin skull wall, causing a complete miss (`DSC = 0.00%`, `AD = 41.99 mm`) whereas `raw_norm` succeeded (`DSC = 86.53%`, `AD = 2.97 mm`). That single failure drove the large standard deviation (`DSC SD = 8.12%`) and higher overall AD (`3.27 mm`).
-3. **Slight positive overestimation bias in 3rd trimester:** Both models exhibit positive signed bias (`MD = +1.00 mm` on `raw_norm`, `+1.74 mm` on `despeckled`), most pronounced on large shadowed 3rd-trimester skulls (`999_HC.png`: `GT = 330.7 mm`, `Pred = 347.0 mm`), partly driven by `pos_weight = 2.269` slightly favoring foreground boundary expansion and coarse `128 × 192` network input resolution.
+### 5.3 Statistical Analysis
+
+**Bland-Altman agreement (`raw_norm`).** Bias = **+1.65 mm** (95% CI 1.11–2.21 mm); 95% limits of agreement **−5.24 mm to +8.54 mm**, i.e. for 95% of scans the predicted HC lies between 5.2 mm below and 8.5 mm above the expert value. Regressing the difference on the mean HC gives a slope of **+0.85 mm per 100 mm of HC (p = 0.034)**: a small but statistically significant proportional bias, so the overestimation grows with head size. For `despeckled` the bias is +2.19 mm, the limits are −6.80 to +11.17 mm, and the proportional bias is stronger (+2.5 mm per 100 mm, p < 0.001).
+
+**Paired comparison of the two arms** (two-sided Wilcoxon signed-rank test on per-image values, same 153 images; `reports/test_paired_wilcoxon.csv`):
+
+| Metric | `raw_norm` mean | `despeckled` mean | Images where `raw_norm` is better | p-value | p-value without `10_2HC.png` |
+|---|---:|---:|---:|---:|---:|
+| AD (mm) | 2.83 | 3.27 | 91 / 153 | **0.0016** | **0.0023** |
+| Ellipse DSC (%) | 97.16 | 96.70 | 90 / 153 | **0.028** | **0.038** |
+| HD (mm) | 1.70 | 1.72 | 75 / 153 | 0.44 | 0.53 |
+
+**Failure counts (`raw_norm` / `despeckled`):** AD > 5 mm in 22 / 30 images; relative error > 3% in 20 / 26 images; ellipse DSC < 90% in 5 / 4 images.
+
+### 5.4 Key Findings & Error Analysis
+1. **Least-squares ellipse fitting improves segmentation overlap on both arms:** Converting cleaned U-Net masks to fitted ellipses improved mean DSC from `96.83% -> 97.16%` (`+0.33%`) on `raw_norm` and `96.38% -> 96.70%` (`+0.32%`) on `despeckled`, confirming that geometric fitting bridges shadowed skull arcs.
+2. **Experimental answer to our speckle-reduction hypothesis — negative, and systematic:** Perona-Malik Anisotropic Diffusion (`EPI = 0.6699`) slightly increased global pixel sensitivity (`97.78% vs. 97.65%`) and helped some noisy 3rd-trimester scans (e.g., `896_HC.png`: `0.32 mm vs. 6.11 mm`; `859_HC.png`: `0.02 mm vs. 5.58 mm`). However, it erased the thin skull wall of the faint 1st-trimester scan `10_2HC.png` (`GT HC = 62.31 mm`; despeckled DSC `23.1%`, AD `28.65 mm` vs. raw DSC `83.1%`, AD `3.35 mm`). This is **not** a single-image effect: across all 153 paired images, `raw_norm` has lower HC error (Wilcoxon p = 0.0016), and the difference remains significant after removing `10_2HC.png` (p = 0.0023). Despeckling also increased the overestimation bias (MD `+2.19` vs `+1.65 mm`) and the proportional bias on large heads. We therefore reject Perona-Malik despeckling as a preprocessing step for this task.
+
+   > **Update after Phase 3 (seed study):** this comparison uses one trained model per arm (seed 42). Retraining both arms with seeds 43 and 44 showed that the direction of the difference changes with the seed (seed 43: p = 0.998, no difference; seed 44: despeckled better, p = 0.015; mean AD over 3 seeds 2.99 vs 3.09 mm). The correct conclusion is therefore *no consistent benefit* from Perona-Malik despeckling, not a systematic harm. See `reports/phase3_report.md`, Section 4.4.
+3. **Positive overestimation bias, growing with head size:** Both models over-estimate HC (`MD = +1.65 mm` on `raw_norm`, `+2.19 mm` on `despeckled`), most strongly on large 3rd-trimester skulls (`999_HC.png`: `GT = 330.7 mm`, `Pred = 346.7 mm`, `+16.0 mm`; `962_HC.png`: `+15.0 mm`). Likely causes are `pos_weight = 2.269` (which shifts the 0.5 probability contour outward on a task whose 30/70 imbalance is only mild) and the coarse `128 × 192` network input, where one pixel spans about 1.1–1.5 mm on large heads and a 1 mm outward boundary shift adds about 2π ≈ 6.3 mm to HC.
+4. **Measurement chain is not the bottleneck:** Applied to the ground-truth masks, the same contour → ellipse → Ramanujan chain recovers the CSV HC within `0.285 mm` on average (Section 1.3), so the remaining error comes from the predicted boundary, not from the geometry.
+
+### 5.5 Validation-Only Threshold Calibration (prepared for Phase 3)
+
+To test the explanation in finding 3 without touching the test set, we swept the probability threshold from 0.30 to 0.70 on the **validation split only** (`src/postprocessing/threshold_calibration.py`; `reports/val_threshold_sweep_{arm}.csv`; `reports/figures/val_threshold_calibration_{arm}.png`):
+
+| Arm | Validation AD at 0.5 (mm) | Validation MD at 0.5 (mm) | Selected threshold | Validation AD (mm) | Validation MD (mm) |
+|---|---:|---:|---:|---:|---:|
+| `raw_norm` | 2.77 | +2.05 | **0.65** | **2.20** | +0.41 |
+| `despeckled` | 3.16 | +2.70 | **0.70** | **2.15** | +0.38 |
+
+Raising the threshold removes most of the bias and lowers validation AD by about 0.6–1.0 mm, which supports the outward-shift explanation. Dropping contour points on the image border before ellipse fitting (`exclude_border_points=True`) made no difference on the validation split, so it is kept off. **The calibrated thresholds have not been applied to the test set**; they become part of the Phase 3 pipeline and are evaluated on the test set only once, with the final Phase 3 model.
 
 ---
 
 ## 6. Limitations & Planned Improvements for Phase 3
 
 ### Current Limitations
-- **Coarse baseline input resolution (`128 × 192`) and small capacity (`491k` parameters):** Fine skull-wall localization on large 3rd-trimester scans (where `1 px` at `128 × 192` spans `~0.8–1.5 mm`) limits sub-millimeter boundary accuracy.
-- **Over-smoothing trade-off of Perona-Malik diffusion:** Lower edge preservation (`EPI = 0.6699`) harmed low-contrast 1st-trimester fetal heads.
-- **Slight positive HC bias (`+1.00 mm`):** Training with `pos_weight = 2.269` shifts the `0.5` probability contour slightly outward; threshold tuning on the validation split or boundary-aware losses can calibrate `MD` closer to `0.0 mm`.
+- **Coarse baseline input resolution (`128 × 192`) and small capacity (`491k` parameters):** Fine skull-wall localization on large 3rd-trimester scans (where `1 px` at `128 × 192` spans `~0.8–1.5 mm`) limits sub-millimeter boundary accuracy; training loss was still decreasing when training stopped.
+- **Over-smoothing trade-off of Perona-Malik diffusion:** Lower edge preservation (`EPI = 0.6699`) harmed low-contrast 1st-trimester fetal heads and increased HC error systematically (Section 5.3).
+- **Positive HC bias (`+1.65 mm`) with proportional component:** Training with `pos_weight = 2.269` shifts the `0.5` probability contour outward; validation threshold calibration (Section 5.5) or boundary-aware losses can bring `MD` closer to `0.0 mm`.
+- **Single training run per arm:** Results depend on the random seed and hardware; re-training changed test results noticeably. Phase 3 reports mean ± SD over several seeds.
+- **Internal test set only:** Comparisons with the literature use a different test set; bootstrap CIs quantify the uncertainty of our own estimate but not the dataset difference.
 - **Single-stage segmentation only:** Unlike Sobhaninia et al. (2019), the baseline does not yet incorporate direct ellipse/boundary regression or multi-task supervision.
 
 ### Phase 3 Action Plan
-1. **Controlled Despeckling Ablation:** Evaluate higher-EPI filters already benchmarked in `src/preprocessing/despeckle.py` — specifically **Non-Local Means (`EPI = 0.9168`, highest `CNR = 0.5722`)**, **Bilateral (`EPI = 0.8302`)**, and gentler **SRAD / tuned Anisotropic Diffusion** — plus multi-channel input stacking (`[Raw Normalized, Despeckled]`) so the network leverages denoised interiors without losing raw skull-edge sharpness.
-2. **Higher-Resolution Upgraded Architecture & Calibration:** Train at full standardized `256 × 384` resolution (using GPU acceleration) with an upgraded backbone (e.g., Attention U-Net / ResNet-encoder U-Net + Boundary/Focal-Tversky loss) and validation-calibrated probability thresholding to eliminate the `+1.0 mm` bias.
-3. **Clinical Decision-Support GUI (`src/clinical/`):** Build an interactive clinician-facing desktop/web GUI that accepts an ultrasound image, pixel spacing (`mm/px`), and gestational age (weeks), displays the segmented contour and fitted ellipse with predicted HC (`mm`), and plots the patient's measurement against **Verburg et al. (2008)** 10th, 50th, and 90th percentile fetal head growth reference charts to flag potential microcephaly, macrocephaly, or IUGR.
+1. **Model improvement (mandatory):** Transfer learning with an ImageNet-pretrained encoder U-Net, trained at the full standardized `256 × 384` resolution (GPU), with a reduced `pos_weight` and validation-calibrated probability threshold, compared against this baseline over several seeds.
+2. **Same-metric test evaluation (mandatory):** Pixel metrics (pooled, per-image and band specificity), biometric metrics, trimester breakdown, Bland-Altman, bootstrap CIs and paired Wilcoxon tests against this baseline and the reference papers.
+3. **Explainability (mandatory):** Seg-Grad-CAM for the U-Net (optionally occlusion sensitivity on predicted HC).
+4. **Failure analysis (mandatory):** Cases with AD > 5 mm, relative error > 3% or DSC < 90%, grouped by cause, with clinical implications.
+5. **Optional, after the above:** Higher-EPI despeckling (NLM) or two-channel `[raw, despeckled]` input; clinician GUI with Verburg et al. (2008) growth charts (`src/clinical/`).

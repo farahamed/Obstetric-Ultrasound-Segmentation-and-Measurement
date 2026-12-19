@@ -48,6 +48,7 @@ def evaluate_arm_biometrics(
     processed_dir: Path = PROCESSED_DATA_DIR,
     interim_dir: Path = INTERIM_DATA_DIR,
     threshold: float = 0.5,
+    exclude_border_points: bool = False,
 ) -> pd.DataFrame:
     """Run checkpoint inference, upsample probabilities to native resolution, fit ellipses, and score.
 
@@ -93,6 +94,7 @@ def evaluate_arm_biometrics(
             pixel_size_y_mm=native_ps,
             threshold=threshold,
             morph_close_kernel=7,
+            exclude_border_points=exclude_border_points,
         )
 
         metrics = compute_sample_biometric_metrics(
@@ -300,8 +302,16 @@ def plot_hc_agreement_and_bland_altman(
     return save_path
 
 
-def run_all(split: str = "test") -> Tuple[Dict[str, pd.DataFrame], pd.DataFrame, pd.DataFrame]:
-    """Run ellipse fitting and biometric evaluation on both trained arms."""
+def run_all(
+    split: str = "test",
+    threshold: float = 0.5,
+    exclude_border_points: bool = False,
+) -> Tuple[Dict[str, pd.DataFrame], pd.DataFrame, pd.DataFrame]:
+    """Run ellipse fitting and biometric evaluation on both trained arms.
+
+    ``threshold`` and ``exclude_border_points`` default to the Phase 2 settings. Change them
+    only to values chosen on the VALIDATION split (see ``threshold_calibration.py``).
+    """
     arms = ["raw_norm", "despeckled"]
     pred_dfs: Dict[str, pd.DataFrame] = {}
     summary_rows = []
@@ -309,7 +319,9 @@ def run_all(split: str = "test") -> Tuple[Dict[str, pd.DataFrame], pd.DataFrame,
 
     for arm in arms:
         print(f"Evaluating [{arm}] on '{split}' split (native resolution + cv2.fitEllipse + Ramanujan HC)...")
-        pdf = evaluate_arm_biometrics(image_arm=arm, split=split)
+        pdf = evaluate_arm_biometrics(
+            image_arm=arm, split=split, threshold=threshold, exclude_border_points=exclude_border_points
+        )
         pred_dfs[arm] = pdf
         pdf.to_csv(REPORTS_DIR / f"{split}_biometric_predictions_{arm}.csv", index=False)
         summary_rows.append(summarize_biometric_results(pdf, label=f"BaselineUNet ({arm})"))
@@ -337,5 +349,7 @@ def run_all(split: str = "test") -> Tuple[Dict[str, pd.DataFrame], pd.DataFrame,
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run postprocessing and biometric evaluation.")
     parser.add_argument("--split", type=str, default="test", choices=["val", "test"])
+    parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--exclude-border-points", action="store_true")
     args = parser.parse_args()
-    run_all(split=args.split)
+    run_all(split=args.split, threshold=args.threshold, exclude_border_points=args.exclude_border_points)

@@ -1,0 +1,14 @@
+{
+  "criterion": "ad_mean_mm",
+  "threshold": 0.65,
+  "exclude_border_points": false,
+  "val_ad_mean_mm": 2.1695,
+  "val_md_mean_mm": 0.4005,
+  "val_dsc_ellipse_mean_pct": 97.5664,
+  "val_n_ad_gt_5mm": 14,
+  "val_ad_mean_mm_at_default": 2.7522,
+  "val_md_mean_mm_at_default": 2.0425,
+  "arm": "despeckled",
+  "checkpoint": "p2_baseline_despeckled_s43.pt",
+  "tag": "p2_desp_s43"
+}

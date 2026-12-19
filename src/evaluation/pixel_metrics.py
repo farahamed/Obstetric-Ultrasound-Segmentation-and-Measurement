@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import cv2
 import matplotlib
@@ -38,6 +38,58 @@ class PixelEvalResult:
     auc_roc: float
     fpr: np.ndarray
     tpr: np.ndarray
+    # Added for Phase 3: pooled specificity restricted to a band around the head, and
+    # per-image metrics so small heads count as much as large ones.
+    band_tn: int = 0
+    band_fp: int = 0
+    band_specificity: float = float("nan")
+    band_margin: float = 0.2
+    per_image_df: Optional[pd.DataFrame] = field(default=None, repr=False)
+
+
+def head_band_mask(gt_mask: np.ndarray, margin: float = 0.2) -> np.ndarray:
+    """Boolean mask of the ground-truth head bounding box enlarged by ``margin`` on every side.
+
+    Background pixels inside this band are the *hard* negatives (tissue right next to the
+    skull). Pixels far away from the head are trivially easy and inflate pooled specificity.
+    """
+    band = np.zeros_like(gt_mask, dtype=bool)
+    ys, xs = np.nonzero(gt_mask)
+    if ys.size == 0:
+        return band
+    h, w = gt_mask.shape[:2]
+    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    dy, dx = int(round(margin * (y1 - y0 + 1))), int(round(margin * (x1 - x0 + 1)))
+    band[max(0, y0 - dy) : min(h, y1 + dy + 1), max(0, x0 - dx) : min(w, x1 + dx + 1)] = True
+    return band
+
+
+def per_image_pixel_metrics(
+    pred_bin: np.ndarray, gt_mask: np.ndarray, band_margin: float = 0.2
+) -> Dict[str, float]:
+    """Confusion counts and sensitivity / specificity / Dice for ONE image, plus band specificity."""
+    pred_bin = pred_bin.astype(bool)
+    gt_mask = gt_mask.astype(bool)
+    tp = int(np.logical_and(pred_bin, gt_mask).sum())
+    tn = int(np.logical_and(~pred_bin, ~gt_mask).sum())
+    fp = int(np.logical_and(pred_bin, ~gt_mask).sum())
+    fn = int(np.logical_and(~pred_bin, gt_mask).sum())
+    band_bg = head_band_mask(gt_mask, band_margin) & ~gt_mask
+    band_fp = int(np.logical_and(pred_bin, band_bg).sum())
+    band_tn = int(np.logical_and(~pred_bin, band_bg).sum())
+    return {
+        "tp": tp,
+        "tn": tn,
+        "fp": fp,
+        "fn": fn,
+        "band_tn": band_tn,
+        "band_fp": band_fp,
+        "sensitivity": tp / max(tp + fn, 1),
+        "specificity": tn / max(tn + fp, 1),
+        "band_specificity": band_tn / max(band_tn + band_fp, 1),
+        "precision": tp / max(tp + fp, 1),
+        "dice": (2.0 * tp) / max(2 * tp + fp + fn, 1),
+    }
 
 
 @torch.no_grad()
@@ -49,6 +101,8 @@ def evaluate_arm_pixel_metrics(
     interim_dir: Path = INTERIM_DATA_DIR,
     threshold: float = 0.5,
     n_roc_bins: int = 2000,
+    band_margin: float = 0.2,
+    checkpoint_name: Optional[str] = None,
 ) -> PixelEvalResult:
     """Evaluate pixel-level Confusion Matrix, Sensitivity, Specificity, F1, and AUC-ROC.
 
@@ -56,9 +110,13 @@ def evaluate_arm_pixel_metrics(
     full-resolution ground-truth solid masks. ROC points and AUC-ROC are computed via
     streaming high-resolution probability histograms (2,000 bins across [0, 1]), yielding
     exact AUC across ~66M test pixels in constant memory.
+
+    Also records per-image metrics (``per_image_df``) and pooled "band" specificity computed
+    only over background pixels inside the head bounding box enlarged by ``band_margin``.
+    ``checkpoint_name`` defaults to ``baseline_unet_{image_arm}.pt``.
     """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    ckpt_path = checkpoints_dir / f"baseline_unet_{image_arm}.pt"
+    ckpt_path = checkpoints_dir / (checkpoint_name or f"baseline_unet_{image_arm}.pt")
     if not ckpt_path.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
@@ -72,6 +130,8 @@ def evaluate_arm_pixel_metrics(
     interim_masks_dir = interim_dir / "masks"
 
     tn = fp = fn = tp = 0
+    band_tn = band_fp = 0
+    per_image_rows = []
     bin_edges = np.linspace(0.0, 1.0, n_roc_bins + 1, dtype=np.float64)
     pos_hist = np.zeros(n_roc_bins, dtype=np.int64)
     neg_hist = np.zeros(n_roc_bins, dtype=np.int64)
@@ -92,10 +152,14 @@ def evaluate_arm_pixel_metrics(
         gt_native = cv2.imread(str(interim_masks_dir / row["mask_filename"]), cv2.IMREAD_GRAYSCALE) > 127
         pred_bin = prob_native >= threshold
 
-        tp += int(np.logical_and(pred_bin, gt_native).sum())
-        tn += int(np.logical_and(~pred_bin, ~gt_native).sum())
-        fp += int(np.logical_and(pred_bin, ~gt_native).sum())
-        fn += int(np.logical_and(~pred_bin, gt_native).sum())
+        img_m = per_image_pixel_metrics(pred_bin, gt_native, band_margin=band_margin)
+        tp += img_m["tp"]
+        tn += img_m["tn"]
+        fp += img_m["fp"]
+        fn += img_m["fn"]
+        band_tn += img_m["band_tn"]
+        band_fp += img_m["band_fp"]
+        per_image_rows.append({"filename": row["filename"], **img_m})
 
         # Accumulate streaming probability histograms for exact ROC curve & AUC
         pos_probs = prob_native[gt_native]
@@ -135,6 +199,11 @@ def evaluate_arm_pixel_metrics(
         auc_roc=auc_roc,
         fpr=fpr,
         tpr=tpr,
+        band_tn=band_tn,
+        band_fp=band_fp,
+        band_specificity=float(band_tn / max(band_tn + band_fp, 1)),
+        band_margin=band_margin,
+        per_image_df=pd.DataFrame(per_image_rows),
     )
 
 
@@ -157,9 +226,28 @@ def results_to_dataframe(results: Dict[str, PixelEvalResult]) -> pd.DataFrame:
                 "f1_dice_pct": round(res.f1_score * 100.0, 2),
                 "accuracy_pct": round(res.accuracy * 100.0, 2),
                 "auc_roc": round(res.auc_roc, 5),
+                "band_specificity_pct": round(res.band_specificity * 100.0, 2),
+                **_per_image_summary(res.per_image_df),
             }
         )
     return pd.DataFrame(rows)
+
+
+def _per_image_summary(per_image_df: Optional[pd.DataFrame]) -> Dict[str, float]:
+    """Mean +/- SD of per-image sensitivity, specificity, band specificity and Dice (in %)."""
+    if per_image_df is None or per_image_df.empty:
+        return {}
+    out = {}
+    for col in ("sensitivity", "specificity", "band_specificity", "dice"):
+        vals = 100.0 * per_image_df[col].to_numpy(dtype=np.float64)
+        out[f"{col}_per_image_mean_pct"] = round(float(vals.mean()), 2)
+        out[f"{col}_per_image_sd_pct"] = round(float(vals.std(ddof=1)), 2)
+    if "auc_roc" in per_image_df.columns:  # per-image AUC (Phase 3 evaluation adds this column)
+        auc = per_image_df["auc_roc"].to_numpy(dtype=np.float64)
+        out["auc_per_image_mean"] = round(float(np.nanmean(auc)), 5)
+        out["auc_per_image_sd"] = round(float(np.nanstd(auc, ddof=1)), 5)
+        out["auc_per_image_min"] = round(float(np.nanmin(auc)), 5)
+    return out
 
 
 def plot_confusion_matrices(

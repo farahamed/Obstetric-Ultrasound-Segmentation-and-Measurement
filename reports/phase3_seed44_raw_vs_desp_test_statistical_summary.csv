@@ -1,0 +1,3 @@
+model,n_images,ad_mean_mm,ad_ci95_low_mm,ad_ci95_high_mm,md_mean_mm,md_ci95_low_mm,md_ci95_high_mm,dsc_ellipse_mean_pct,dsc_ci95_low_pct,dsc_ci95_high_pct,rel_err_mean_pct,rel_err_ci95_low_pct,rel_err_ci95_high_pct,ba_bias_mm,ba_loa_low_mm,ba_loa_high_mm,ba_prop_slope_mm_per_100mm,ba_prop_p,n_ad_gt_5mm,n_rel_err_gt_3pct,n_dsc_lt_90pct
+p2_raw_s44_t050,153,3.448,2.987,3.957,2.964,2.417,3.583,97.111,96.584,97.534,2.14,1.795,2.582,2.965,-4.506,10.435,2.393,0.0,31,27,4
+p2_desp_s44_t050,153,3.272,2.821,3.751,2.692,2.139,3.271,97.195,96.679,97.593,2.004,1.667,2.479,2.692,-4.325,9.71,2.29,0.0,30,23,2

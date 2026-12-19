@@ -8,8 +8,17 @@ from src.evaluation.biometric_metrics import (
     summarize_biometric_results,
     summarize_by_trimester,
 )
+from src.evaluation.stats_analysis import (
+    bland_altman,
+    bootstrap_ci,
+    paired_wilcoxon_comparison,
+    relative_error_by_trimester,
+    summarize_with_confidence_intervals,
+)
 from src.evaluation.pixel_metrics import (
     PixelEvalResult,
+    head_band_mask,
+    per_image_pixel_metrics,
     evaluate_arm_pixel_metrics,
     plot_confusion_matrices,
     plot_literature_comparison,
@@ -30,4 +39,11 @@ __all__ = [
     "plot_confusion_matrices",
     "plot_roc_curves",
     "plot_literature_comparison",
+    "head_band_mask",
+    "per_image_pixel_metrics",
+    "bootstrap_ci",
+    "bland_altman",
+    "relative_error_by_trimester",
+    "summarize_with_confidence_intervals",
+    "paired_wilcoxon_comparison",
 ]

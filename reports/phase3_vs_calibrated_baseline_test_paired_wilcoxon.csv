@@ -1,0 +1,4 @@
+model_a,model_b,metric,n_pairs,excluded,mean_a,mean_b,median_diff_a_minus_b,n_a_better,wilcoxon_stat,p_value
+p2_baseline,phase3_final,ad_mm,153,,2.444,2.078,0.311,49,3708.0,7.025085769542454e-05
+p2_baseline,phase3_final,dsc_ellipse_pct,153,,97.155,97.52,-0.246,33,2004.0,1.44906373933297e-12
+p2_baseline,phase3_final,hd_ellipse_mm,153,,1.707,1.399,0.162,35,2435.0,6.2827800631124994e-09

@@ -1,0 +1,14 @@
+filename,trimester,gt_hc_mm,pred_hc_mm,md_mm,ad_mm,rel_err_pct,dsc_ellipse_pct,dsc_clean_pct,hd_ellipse_mm,fail_ad_gt_5mm,fail_rel_gt_3pct,fail_dsc_lt_90,small_head,touches_border,extra_blobs,skull_contrast,low_skull_contrast,poor_ellipse_fit,over_estimate
+10_2HC.png,1st Trimester (<100 mm),62.31,36.826,-25.484,25.484,40.9,43.903,41.57,11.291,True,True,True,True,False,False,0.692,True,True,False
+962_HC.png,3rd Trimester (>250 mm),301.3,310.923,9.623,9.623,3.194,97.507,97.284,3.132,True,True,False,False,False,False,3.071,False,False,True
+999_HC.png,3rd Trimester (>250 mm),330.7,339.553,8.853,8.853,2.677,97.659,97.616,3.347,True,False,False,False,False,False,2.503,False,False,True
+672_HC.png,2nd Trimester (100-250 mm),180.0,188.316,8.316,8.316,4.62,95.826,95.954,3.045,True,True,False,False,False,False,2.276,False,False,True
+918_HC.png,3rd Trimester (>250 mm),271.0,263.999,-7.001,7.001,2.583,96.666,96.414,4.793,True,False,False,False,False,False,1.566,True,False,False
+807_HC.png,2nd Trimester (100-250 mm),225.8,219.543,-6.257,6.257,2.771,96.152,96.155,3.784,True,False,False,False,False,False,1.973,False,False,False
+950_HC.png,3rd Trimester (>250 mm),324.61,318.604,-6.006,6.006,1.85,97.439,97.493,3.212,True,False,False,False,False,False,3.987,False,False,False
+949_2HC.png,3rd Trimester (>250 mm),317.62,322.713,5.093,5.093,1.603,98.527,98.423,1.499,True,False,False,False,False,False,4.685,False,False,True
+1_HC.png,1st Trimester (<100 mm),44.3,48.352,4.052,4.052,9.147,91.664,91.642,1.315,False,True,False,True,False,False,0.746,True,False,True
+76_2HC.png,1st Trimester (<100 mm),69.76,73.515,3.756,3.756,5.383,92.697,92.792,1.78,False,True,False,True,False,False,1.161,True,False,True
+158_3HC.png,1st Trimester (<100 mm),85.44,82.073,-3.367,3.367,3.941,96.03,95.516,1.467,False,True,False,True,False,False,1.199,True,False,False
+117_HC.png,1st Trimester (<100 mm),77.7,80.486,2.786,2.786,3.585,97.025,96.708,0.728,False,True,False,True,False,False,2.312,False,False,True
+114_2HC.png,1st Trimester (<100 mm),79.04,76.424,-2.616,2.616,3.309,95.863,95.476,1.208,False,True,False,True,False,False,1.006,True,False,False

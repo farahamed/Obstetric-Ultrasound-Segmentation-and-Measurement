@@ -1,0 +1,7 @@
+model_a,model_b,metric,n_pairs,excluded,mean_a,mean_b,median_diff_a_minus_b,n_a_better,wilcoxon_stat,p_value
+p2_raw_s42_t050,p2_desp_s42_t050,ad_mm,153,,2.833,3.273,-0.212,91,4156.0,0.0015809415605405849
+p2_raw_s42_t050,p2_desp_s42_t050,dsc_ellipse_pct,153,,97.157,96.696,0.047,90,4685.0,0.028104461840606026
+p2_raw_s42_t050,p2_desp_s42_t050,hd_ellipse_mm,153,,1.696,1.719,0.0,75,4633.5,0.4439145494443959
+p2_raw_s42_t050,p2_desp_s42_t050,ad_mm,152,10_2HC.png,2.83,3.106,-0.21,90,4156.0,0.0022898653289358723
+p2_raw_s42_t050,p2_desp_s42_t050,dsc_ellipse_pct,152,10_2HC.png,97.249,97.18,0.045,89,4685.0,0.03782547894777678
+p2_raw_s42_t050,p2_desp_s42_t050,hd_ellipse_mm,152,10_2HC.png,1.675,1.632,0.0,74,4633.5,0.5305657474248294

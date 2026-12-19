@@ -84,18 +84,39 @@ def clean_binary_mask(
     return bin_mask
 
 
+def _drop_border_points(
+    contour: np.ndarray,
+    image_shape: Tuple[int, int],
+    min_keep_fraction: float = 0.5,
+) -> np.ndarray:
+    """Remove contour points on the image border; fall back to all points if too few remain."""
+    h, w = image_shape
+    pts = contour.reshape(-1, 2)
+    on_border = (pts[:, 0] <= 0) | (pts[:, 0] >= w - 1) | (pts[:, 1] <= 0) | (pts[:, 1] >= h - 1)
+    kept = pts[~on_border]
+    if len(kept) < 5 or len(kept) < min_keep_fraction * len(pts):
+        return contour
+    return kept.reshape(-1, 1, 2).astype(contour.dtype)
+
+
 def fit_ellipse_and_measure_hc(
     prob_or_mask: np.ndarray,
     pixel_size_x_mm: float,
     pixel_size_y_mm: Optional[float] = None,
     threshold: float = 0.5,
     morph_close_kernel: int = 5,
+    exclude_border_points: bool = False,
 ) -> EllipseMeasurement:
     """Clean predicted mask, fit a least-squares ellipse, and compute physical HC (mm).
 
     Fits the ellipse in pixel space (for rasterizing ``ellipse_mask``) and in physical
     millimeter coordinates ``(x * pixel_size_x_mm, y * pixel_size_y_mm)`` so both
     isotropic native images and anisotropically resized images yield unbiased HC (mm).
+
+    If ``exclude_border_points`` is True, contour points lying on the image border are
+    removed before fitting. When a large head is clipped by the image edge, those points
+    form an artificial straight segment that is not skull; dropping them lets the
+    least-squares fit use only the real skull arc. Default False keeps Phase 2 behavior.
     """
     if pixel_size_y_mm is None:
         pixel_size_y_mm = pixel_size_x_mm
@@ -136,15 +157,19 @@ def fit_ellipse_and_measure_hc(
             success=False,
         )
 
+    fit_contour = largest_contour
+    if exclude_border_points:
+        fit_contour = _drop_border_points(largest_contour, clean_mask.shape[:2])
+
     # Pixel-space least-squares ellipse fit (for overlay and geometric mask interpolation)
-    ellipse_px = cv2.fitEllipse(largest_contour)
+    ellipse_px = cv2.fitEllipse(fit_contour)
     (cx, cy), (w_px, h_px), angle_deg = ellipse_px
 
     ellipse_mask = np.zeros_like(clean_mask, dtype=np.uint8)
     cv2.ellipse(ellipse_mask, ellipse_px, color=1, thickness=-1)
 
     # Physical-space least-squares ellipse fit (mm coordinates -> exact semi-axes)
-    pts_mm = largest_contour.reshape(-1, 2).astype(np.float32)
+    pts_mm = fit_contour.reshape(-1, 2).astype(np.float32)
     pts_mm[:, 0] *= float(pixel_size_x_mm)
     pts_mm[:, 1] *= float(pixel_size_y_mm)
     (_, (axis1_mm, axis2_mm), _) = cv2.fitEllipse(pts_mm.reshape(-1, 1, 2))

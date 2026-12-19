@@ -1,0 +1,14 @@
+model,n_images,dsc_clean_mean_pct,dsc_clean_std_pct,dsc_ellipse_mean_pct,dsc_ellipse_std_pct,hd_ellipse_mean_mm,hd_ellipse_std_mm,hd95_ellipse_mean_mm,ad_mean_mm,ad_std_mm,ad_median_mm,md_mean_mm,md_std_mm,checkpoints,threshold
+p2_baseline,153,96.78,2.93,97.15,2.28,1.71,1.15,1.57,2.44,2.38,1.54,-0.09,3.42,baseline_unet_raw_norm.pt,0.65
+p2_raw_s42_t050,153,96.83,2.69,97.16,2.4,1.7,1.12,1.56,2.83,2.65,2.24,1.65,3.51,baseline_unet_raw_norm.pt,0.5
+p2_raw_s43_t050,153,97.05,2.01,97.34,2.25,1.5,0.91,1.39,2.7,2.66,2.18,1.87,3.3,p2_baseline_raw_norm_s43.pt,0.5
+p2_raw_s44_t050,153,96.64,5.1,97.11,3.09,1.62,1.1,1.5,3.45,3.38,2.76,2.96,3.81,p2_baseline_raw_norm_s44.pt,0.5
+p2_desp_s42_t050,153,96.38,6.62,96.7,6.41,1.72,1.46,1.59,3.27,3.88,2.38,2.19,4.58,baseline_unet_despeckled.pt,0.5
+p2_desp_s43_t050,153,97.04,1.76,97.31,1.81,1.56,0.88,1.44,2.72,2.77,2.15,1.89,3.39,p2_baseline_despeckled_s43.pt,0.5
+p2_desp_s44_t050,153,96.89,2.92,97.2,2.92,1.61,1.04,1.49,3.27,3.06,2.46,2.69,3.58,p2_baseline_despeckled_s44.pt,0.5
+p2_baseline_s43,153,96.99,1.93,97.31,2.09,1.54,0.9,1.41,2.18,2.14,1.57,-0.46,3.03,p2_baseline_raw_norm_s43.pt,0.7
+p2_baseline_s44,153,96.68,6.23,97.0,6.18,1.59,1.4,1.46,2.43,2.81,1.63,0.5,3.68,p2_baseline_raw_norm_s44.pt,0.7
+phase3_s42,153,97.24,5.13,97.41,5.11,1.48,1.2,1.36,2.06,2.01,1.47,-0.06,2.88,p3_e1_resnet34_pre_s42.pt,0.6
+phase3_s43,153,97.65,1.22,97.81,1.25,1.33,0.79,1.22,1.92,1.78,1.46,0.07,2.63,p3_e1_resnet34_pre_s43.pt,0.55
+phase3_s44,153,96.98,7.97,97.11,7.99,1.39,0.8,1.27,1.98,1.79,1.62,0.3,2.66,p3_e1_resnet34_pre_s44.pt,0.55
+phase3_final,153,97.36,4.66,97.52,4.49,1.4,1.11,1.28,2.08,2.59,1.51,0.12,3.32,"p3_e1_resnet34_pre_s42.pt,p3_e1_resnet34_pre_s43.pt,p3_e1_resnet34_pre_s44.pt",0.55

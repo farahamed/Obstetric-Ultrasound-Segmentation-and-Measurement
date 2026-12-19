@@ -1,0 +1,10 @@
+run_name,architecture,pretrained,input,pos_weight,epochs,lr,batch_size,amp,seed,params,best_epoch,best_val_dice_pct,best_val_iou_pct,train_minutes,device,checkpoint
+p3_e1_resnet34_pre_s42,resnet34_unet,True,256x384,1.0,15,0.0005,8,True,42,24429969,15,97.69,95.52,28.8,cpu,p3_e1_resnet34_pre_s42.pt
+p3_e3_unet256_s42,baseline_unet,,256x384,1.0,18,0.002,16,False,42,491729,18,97.05,94.36,24.3,cpu,p3_e3_unet256_s42.pt
+p3_e2_resnet34_scratch_s42,resnet34_unet,False,256x384,1.0,15,0.0005,8,True,42,24429969,12,97.39,94.96,22.3,cpu,p3_e2_resnet34_scratch_s42.pt
+p2_baseline_raw_norm_s43,baseline_unet,,128x192,train_ratio,18,0.002,16,False,43,491729,18,97.1,94.44,6.1,cpu,p2_baseline_raw_norm_s43.pt
+p2_baseline_raw_norm_s44,baseline_unet,,128x192,train_ratio,18,0.002,16,False,44,491729,18,96.88,94.08,4.7,cpu,p2_baseline_raw_norm_s44.pt
+p2_baseline_despeckled_s43,baseline_unet,,128x192,train_ratio,18,0.002,16,False,43,491729,18,97.19,94.58,4.2,cpu,p2_baseline_despeckled_s43.pt
+p2_baseline_despeckled_s44,baseline_unet,,128x192,train_ratio,18,0.002,16,False,44,491729,18,96.99,94.22,4.2,cpu,p2_baseline_despeckled_s44.pt
+p3_e1_resnet34_pre_s43,resnet34_unet,True,256x384,1.0,15,0.0005,8,True,43,24429969,15,97.76,95.64,24.0,cpu,p3_e1_resnet34_pre_s43.pt
+p3_e1_resnet34_pre_s44,resnet34_unet,True,256x384,1.0,15,0.0005,8,True,44,24429969,15,97.7,95.54,20.9,cpu,p3_e1_resnet34_pre_s44.pt

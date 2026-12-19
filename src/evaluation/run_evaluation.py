@@ -133,6 +133,9 @@ def run_all(split: str = "test") -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
     err_df = build_error_analysis_table(raw_pred_df, dsp_pred_df, top_k=8)
 
     pixel_df.to_csv(REPORTS_DIR / f"{split}_pixel_metrics_summary.csv", index=False)
+    for arm, res in pixel_results.items():
+        if res.per_image_df is not None:
+            res.per_image_df.to_csv(REPORTS_DIR / f"{split}_pixel_metrics_per_image_{arm}.csv", index=False)
     lit_df.to_csv(REPORTS_DIR / f"{split}_literature_comparison.csv", index=False)
     err_df.to_csv(REPORTS_DIR / f"{split}_error_analysis.csv", index=False)
 

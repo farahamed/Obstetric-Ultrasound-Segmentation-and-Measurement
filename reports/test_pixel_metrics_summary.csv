@@ -1,3 +1,3 @@
-image_arm,n_images,total_pixels,TN,FP,FN,TP,sensitivity_pct,specificity_pct,precision_pct,f1_dice_pct,accuracy_pct,auc_roc
-raw_norm,153,66083122,46085316,539399,531157,18927250,97.27,98.84,97.23,97.25,98.38,0.99893
-despeckled,153,66083122,46000799,623916,468657,18989750,97.59,98.66,96.82,97.2,98.35,0.99887
+image_arm,n_images,total_pixels,TN,FP,FN,TP,sensitivity_pct,specificity_pct,precision_pct,f1_dice_pct,accuracy_pct,auc_roc,band_specificity_pct,sensitivity_per_image_mean_pct,sensitivity_per_image_sd_pct,specificity_per_image_mean_pct,specificity_per_image_sd_pct,band_specificity_per_image_mean_pct,band_specificity_per_image_sd_pct,dice_per_image_mean_pct,dice_per_image_sd_pct
+raw_norm,153,66083122,46019737,604978,456832,19001575,97.65,98.7,96.91,97.28,98.39,0.99897,97.66,97.38,2.97,98.65,1.04,97.26,3.25,96.82,2.73
+despeckled,153,66083122,45958293,666422,432893,19025514,97.78,98.57,96.62,97.19,98.34,0.99895,97.42,97.25,6.4,98.51,1.15,97.04,3.53,96.48,5.45

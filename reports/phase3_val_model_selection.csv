@@ -1,0 +1,13 @@
+model,checkpoints,val_ad_mm_at_0.5,val_md_mm_at_0.5,val_dsc_clean_pct_at_0.5,selected_threshold,selected_exclude_border,val_ad_mm_selected,val_md_mm_selected,val_dsc_ellipse_pct_selected,val_n_ad_gt_5mm_selected
+phase3_s43,p3_e1_resnet34_pre_s43.pt,1.761,0.4192,97.759,0.55,False,1.7293,0.0069,97.9203,6
+phase3_ensemble,"p3_e1_resnet34_pre_s42.pt,p3_e1_resnet34_pre_s43.pt,p3_e1_resnet34_pre_s44.pt",1.8255,0.6658,97.784,0.55,False,1.7383,0.2283,97.9356,7
+phase3_s44,p3_e1_resnet34_pre_s44.pt,1.8167,0.5965,97.691,0.55,False,1.7671,0.1569,97.8383,6
+phase3_s42,p3_e1_resnet34_pre_s42.pt,2.0264,0.9599,97.699,0.6,False,1.8916,0.129,97.8808,11
+p3_e1,p3_e1_resnet34_pre_s42.pt,2.0264,0.9599,97.699,0.6,False,1.8916,0.129,97.8808,11
+p3_e2,p3_e2_resnet34_scratch_s42.pt,2.1461,0.7501,97.365,0.6,False,2.0165,-0.3233,97.6664,10
+p2_baseline_s43,p2_baseline_raw_norm_s43.pt,2.8169,2.0044,97.118,0.7,False,2.141,-0.2416,97.4447,17
+p2_desp_s43,p2_baseline_despeckled_s43.pt,2.7522,2.0425,97.2,0.65,False,2.1695,0.4005,97.5664,14
+p2_baseline,baseline_unet_raw_norm.pt,2.7682,2.0545,97.111,0.65,False,2.2015,0.4053,97.4644,14
+p2_desp_s44,p2_baseline_despeckled_s44.pt,3.4631,3.1234,97.056,0.7,False,2.3059,0.9554,97.6008,17
+p3_e3,p3_e3_unet256_s42.pt,2.4665,1.1471,97.103,0.6,False,2.3089,0.3147,97.4989,15
+p2_baseline_s44,p2_baseline_raw_norm_s44.pt,3.7119,3.4304,96.936,0.7,False,2.3538,1.1503,97.5197,16
