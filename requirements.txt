@@ -20,3 +20,7 @@ seaborn>=0.13.0
 tqdm>=4.66.0
 jupyter>=1.0.0
 ipykernel>=6.25.0
+
+# Phase 3
+segmentation-models-pytorch>=0.3.3
+gradio>=4.0

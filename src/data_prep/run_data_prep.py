@@ -71,14 +71,20 @@ def plot_mask_verification(
         for c, im in enumerate(imgs):
             ax = axes[r, c]
             ax.imshow(im, cmap="gray" if c < 3 else None)
-            ax.axis("off")
+            if c == 0:
+                ax.set_xticks([])
+                ax.set_yticks([])
+                for spine in ax.spines.values():
+                    spine.set_visible(False)
+            else:
+                ax.axis("off")
             if r == 0:
                 ax.set_title(col_titles[c], fontsize=11, fontweight="bold")
         axes[r, 0].set_ylabel(
             f"{row[COL_FILENAME]}\nHC={row[COL_HC_MM]:.1f} mm\n({row['mask_fill_method']})",
             fontsize=9,
             rotation=0,
-            labelpad=75,
+            labelpad=85,
             va="center",
         )
 

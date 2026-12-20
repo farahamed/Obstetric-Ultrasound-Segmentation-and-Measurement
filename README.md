@@ -95,4 +95,37 @@ pip install -r requirements.txt
    - Handle foreground/background pixel imbalance (Dice Loss + Weighted BCE) and trimester distribution imbalance (stratified split + geometric/intensity augmentations).
    - Train baseline segmentation model, fit least-squares ellipses (`cv2.fitEllipse`), and compute physical HC via Ramanujan's perimeter approximation.
    - Report pixel metrics (Confusion Matrix, Sensitivity, Specificity, F1/DSC, AUC-ROC) and biometric metrics (DSC %, HD mm, AD mm, MD mm) vs. van den Heuvel et al. (2018) and Sobhaninia et al. (2019).
-3. **Phase 3 (Planned):** Systematic despeckling ablation study, advanced architectures, and a clinician GUI comparing predicted HC (mm) + gestational age against Verburg et al. (2008) 10th/90th percentile reference growth charts.
+3. **Phase 3:** Transfer-learning and attention U-Nets at higher resolution, validation-only tuning, TTA ensemble, final test evaluation vs. baseline and literature (incl. HC error in gestational-age days), Seg-Grad-CAM and uncertainty maps, failure analysis, and a clinician GUI that compares HC against the INTERGROWTH-21st fetal growth standard for an entered gestational age. See **Phase 3** below (`notebooks/05_phase3_improved_model_and_analysis.ipynb`).
+
+---
+
+## Phase 3: Improved Model, Explainability and Clinical GUI
+
+All Phase 3 code is in **`notebooks/05_phase3_improved_model_and_analysis.ipynb`**. It reuses the Phase 2 code in `src/` (data loaders, loss, ellipse fitting, metrics) without changing it, and writes everything to `reports/phase3/` and `reports/phase3/figures/`.
+
+### Setup (Windows, VS Code)
+```powershell
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt          # adds segmentation-models-pytorch and gradio
+nvidia-smi                               # lists your NVIDIA GPU, if there is one
+python -c "import torch; print(torch.cuda.is_available())"
+```
+If `nvidia-smi` shows a GPU but the last line prints `False`, PyTorch is the CPU-only build: install the CUDA build with the command from https://pytorch.org/get-started/locally/ (Windows, Pip, CUDA). Without an NVIDIA GPU the notebook automatically uses a lighter CPU preset.
+
+### Running
+Open the notebook, select the `.venv` kernel and run all cells. Part A defines the code; Part B runs it:
+
+| Step | What | Output |
+|---|---|---|
+| B1 | Train pretrained-encoder U-Net (+ attention U-Net / EfficientNet for the ensemble) | `checkpoints/phase3_*.pt`, `training_runs.csv` |
+| B2 | Tune post-processing (optionally LR and loss weight) on the validation split | `postprocess_params.json` |
+| B3 | Choose the final model on validation, then evaluate everything on the 153-image test split vs. the baseline and the literature | `test_summary.csv`, `test_by_size_group.csv`, `test_literature_comparison.csv`, figures |
+| B4 | Seg-Grad-CAM and uncertainty maps | `gradcam_examples.png`, `uncertainty_*.png`, `explainability_summary.csv` |
+| B5 | Failure analysis of the 15 worst cases | `failure_analysis.md`, `failure_cases.png` |
+| B6 | Simulated gestational-age flagging test | `ga_simulation_summary.csv`, `ga_simulation.png` |
+| B7 | Clinical GUI (opens at http://127.0.0.1:7860) | |
+
+### Notes on gestational age
+HC18 does not release gestational age. Size groups are therefore **HC-defined** (approx. trimester): HC < 100 mm is about < 14 weeks and HC > 250 mm is about > 27 weeks by the INTERGROWTH-21st dating equation. GA errors in days and the flagging simulation use GA *estimated* from the expert HC. Comparisons with van den Heuvel et al. (2018) are indicative only, because they used the official 335-image test set.
+
+**References:** Papageorghiou AT et al. International standards for fetal growth based on serial ultrasound measurements. *Lancet* 2014;384:869-79. Papageorghiou AT et al. Ultrasound-based gestational-age estimation in late pregnancy. *Ultrasound Obstet Gynecol* 2016;48:719-26.

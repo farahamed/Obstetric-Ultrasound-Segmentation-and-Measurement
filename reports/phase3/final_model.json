@@ -1,0 +1,12 @@
+{
+  "name": "7. Ensemble (ResNet18 + ResNet34) + TTA",
+  "description": "unet / resnet18 (pretrained) @ 192x288 + unet / resnet34 (pretrained) @ 256x384 + flip TTA",
+  "checkpoints": [
+    "phase3_main.pt",
+    "phase3_unet_r34.pt"
+  ],
+  "tta": true,
+  "selected_on": "val",
+  "val_mean_ad_mm": 1.91,
+  "val_ellipse_dsc_pct": 97.86
+}

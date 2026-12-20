@@ -22,6 +22,7 @@ from src.evaluation.pixel_metrics import (
     plot_roc_curves,
     results_to_dataframe,
 )
+from src.evaluation.stats_analysis import compute_paired_statistical_comparison
 from src.postprocessing.run_postprocessing import run_all as run_biometrics
 
 
@@ -131,13 +132,26 @@ def run_all(split: str = "test") -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
     pixel_df = results_to_dataframe(pixel_results)
     lit_df = build_literature_comparison_table(pixel_df, biometric_df)
     err_df = build_error_analysis_table(raw_pred_df, dsp_pred_df, top_k=8)
+    stats_tables = compute_paired_statistical_comparison(raw_pred_df, dsp_pred_df)
 
     pixel_df.to_csv(REPORTS_DIR / f"{split}_pixel_metrics_summary.csv", index=False)
     lit_df.to_csv(REPORTS_DIR / f"{split}_literature_comparison.csv", index=False)
     err_df.to_csv(REPORTS_DIR / f"{split}_error_analysis.csv", index=False)
+    stats_tables["overall"].to_csv(REPORTS_DIR / f"{split}_statistical_comparison.csv", index=False)
+    stats_tables["sensitivity"].to_csv(REPORTS_DIR / f"{split}_sensitivity_no_outlier.csv", index=False)
+    stats_tables["tolerance"].to_csv(REPORTS_DIR / f"{split}_clinical_tolerance.csv", index=False)
 
     print(f"\n=== Pixel-Level Classification Metrics ({split.title()} Split) ===")
     print(pixel_df.to_string(index=False))
+
+    print("\n=== Paired Statistical Comparison: raw_norm vs. despeckled (95% CI & Wilcoxon p) ===")
+    print(stats_tables["overall"].to_string(index=False))
+
+    print("\n=== Sensitivity Analysis Excluding 10_2HC.png (n=152) ===")
+    print(stats_tables["sensitivity"].to_string(index=False))
+
+    print("\n=== Clinical Error Tolerance Rates ===")
+    print(stats_tables["tolerance"].to_string(index=False))
 
     print("\n=== Full Comparison vs. Reference Literature Baselines ===")
     print(lit_df.to_string(index=False))

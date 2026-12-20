@@ -1,0 +1,5 @@
+metric,baseline_mean,final_mean,mean_change,ci95_low,ci95_high,wilcoxon_p,ci_excludes_zero,significance_status
+Absolute HC Error (mm),2.452,2.025,-0.427,-0.769,-0.084,1.27e-02,True,Significant (p < 0.05 & 95% CI excludes 0)
+Ellipse-fit Dice (%),97.117,97.656,0.54,0.341,0.761,2.15e-09,True,Significant (p < 0.05 & 95% CI excludes 0)
+Hausdorff Distance (mm),1.648,1.406,-0.242,-0.371,-0.116,8.34e-06,True,Significant (p < 0.05 & 95% CI excludes 0)
+GA Error (days),1.707,1.436,-0.271,-0.551,0.007,1.31e-02,False,"Borderline (Wilcoxon p < 0.05, mean 95% CI crosses 0)"

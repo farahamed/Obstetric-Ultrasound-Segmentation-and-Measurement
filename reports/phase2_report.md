@@ -123,11 +123,28 @@ All metrics below were computed on the strictly held-out **Internal Test Split (
 | **Our Baseline U-Net (`raw_norm`)** | 4-stage U-Net (492k) + `cv2.fitEllipse` | Internal Test (`n=153`) | **97.12% ± 2.34%** | **1.65 ± 1.01** | **1.53** | **2.45 ± 2.55** | **1.88** | **+1.00 ± 3.40** |
 | **Our Baseline U-Net (`despeckled`)** | Perona-Malik + 4-stage U-Net + `cv2.fitEllipse` | Internal Test (`n=153`) | 96.61% ± 8.12% | 1.79 ± 2.03 | 1.67 | 3.27 ± 4.36 | 2.25 | +1.74 ± 5.17 |
 
-*Note:* Direct numeric comparisons with van den Heuvel et al. (2018) and Sobhaninia et al. (2019) should be interpreted cautiously because the official HC18 test set (`n = 335`) does not publicly release ground-truth labels; our evaluation uses our strictly exam-disjoint internal test split (`n = 153`).
+*Note on comparison fairness:* Our `raw_norm` Baseline U-Net should be described as **comparable** to—not better than—van den Heuvel et al. (2018) and Sobhaninia et al. (2019). Its 95% bootstrap confidence interval for Mean Absolute HC Error (**`2.07–2.88 mm`**) spans both published values (`2.12 mm` and `2.80 mm`), and our evaluation is conducted on our strictly exam-disjoint internal test split (`n = 153`) because the official HC18 test set (`n = 335`) does not publicly release ground-truth labels.
 
-#### Trimester-Stratified Biometric Performance (`n = 153`)
+### 5.3 Paired Statistical Comparison (`raw_norm` vs. `despeckled`, `n = 153`)
+To test whether Perona-Malik despeckling produces a statistically significant change over `raw_norm`, we computed paired **Wilcoxon signed-rank tests** and **10,000-resample 95% bootstrap confidence intervals** across all 153 test images (`reports/test_statistical_comparison.csv`):
 
-| Model | Trimester Stage | Images | DSC (%) | HD (mm) | Mean AD (mm) | Mean MD (mm) | van den Heuvel (2018) AD (mm) |
+| Metric (`n = 153`) | `raw_norm` (95% CI) | `despeckled` (95% CI) | Change (`despeckled − raw_norm`, 95% CI) | Paired Wilcoxon `p` |
+|---|---:|---:|---:|---:|
+| Ellipse Dice (%) | 97.12 (96.73–97.47) | 96.61 (95.11–97.48) | −0.51 (−1.74 to +0.17) | `0.8605` *(n.s.)* |
+| Absolute HC error (AD, mm) | 2.45 (2.07–2.88) | 3.27 (2.66–4.03) | **+0.82 (+0.37 to +1.47)** | **`< 0.001`** |
+| Signed HC error (MD, mm) | +1.00 (0.48–1.56) | +1.74 (0.88–2.51) | **+0.74** | **`< 0.001`** |
+| Hausdorff distance (HD, mm) | 1.65 (1.50–1.81) | 1.79 (1.53–2.16) | +0.15 (−0.06 to +0.45) | `0.6467` *(n.s.)* |
+
+**Sensitivity Analysis Excluding the Single Failed Scan (`10_2HC.png`, `n = 152`):**
+Because `despeckled` missed the faint 1st-trimester fetal head in `10_2HC.png` (`DSC = 0.00%`, `AD = 41.99 mm`), we repeated the paired tests after excluding `10_2HC.png` (`reports/test_sensitivity_no_outlier.csv`):
+- **Ellipse Dice (%):** `Δ = +0.06` (`−0.08 to +0.21`, `p = 0.7503`) → segmentation overlap remains **statistically unchanged**.
+- **Absolute HC error (AD, mm):** **`Δ = +0.56 mm`** (`+0.31 to +0.83 mm`, **`p < 0.001`**) → HC error is still significantly worse with Perona-Malik despeckling even without the outlier failure.
+- **Signed HC error (MD, mm):** **`Δ = +1.04 mm`** (`+0.78 to +1.32 mm`, **`p < 0.001`**) → despeckling systematically shifts the predicted perimeter outward.
+
+#### HC-Derived Proxy Trimester Breakdown (`n = 153`)
+*Note on trimester proxy boundaries:* Because the HC18 CSV does not provide clinical gestational age or trimester labels, scans are grouped into **HC-derived proxy trimester strata** based on standard fetal biometry reference charts (Verburg et al., 2008: `<100 mm` ≈ ≤14 weeks / 1st trimester, `100–250 mm` ≈ 14–27 weeks / 2nd trimester, `>250 mm` ≈ ≥28 weeks / 3rd trimester).
+
+| Model | Proxy Trimester Stage | Images | DSC (%) | HD (mm) | Mean AD (mm) | Mean MD (mm) | van den Heuvel (2018) AD (mm) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | `BaselineUNet (raw_norm)` | 1st Trimester (`<100 mm`) | 30 | **94.15%** | **1.66** | **2.86** | +0.75 | 3.10 |
 | `BaselineUNet (raw_norm)` | 2nd Trimester (`100–250 mm`) | 96 | **97.94%** | **1.34** | **1.89** | +0.87 | 2.40 |
@@ -139,10 +156,12 @@ All metrics below were computed on the strictly held-out **Internal Test Split (
 - Literature & trimester comparison chart: `reports/figures/literature_comparison.png`
 - Qualitative ellipse overlays & Bland-Altman plots: `reports/figures/postprocessing_ellipse_overlays.png`, `reports/figures/biometric_bland_altman_and_scatter.png`
 
-### 5.3 Key Findings & Error Analysis
-1. **Least-squares ellipse fitting improves segmentation overlap on both arms:** Converting cleaned U-Net masks to fitted ellipses improved mean DSC from `96.82% -> 97.12%` (`+0.30%`) on `raw_norm` and `96.30% -> 96.61%` (`+0.31%`) on `despeckled`, confirming that geometric fitting smoothly bridges shadowed skull arcs.
-2. **Experimental answer to our speckle-reduction hypothesis:** Aggressive Perona-Malik Anisotropic Diffusion (`EPI = 0.6699`) slightly improved global pixel sensitivity (`97.59% vs. 97.27%`) and outperformed `raw_norm` on several noisy 2nd/3rd-trimester scans (e.g., `895_2HC.png`: `8.68 mm vs. 10.80 mm`; `672_HC.png`: `8.03 mm vs. 10.04 mm`). However, on a faint, small 1st-trimester scan (`10_2HC.png`, `GT HC = 62.31 mm`), over-smoothing erased the thin skull wall, causing a complete miss (`DSC = 0.00%`, `AD = 41.99 mm`) whereas `raw_norm` succeeded (`DSC = 86.53%`, `AD = 2.97 mm`). That single failure drove the large standard deviation (`DSC SD = 8.12%`) and higher overall AD (`3.27 mm`).
-3. **Slight positive overestimation bias in 3rd trimester:** Both models exhibit positive signed bias (`MD = +1.00 mm` on `raw_norm`, `+1.74 mm` on `despeckled`), most pronounced on large shadowed 3rd-trimester skulls (`999_HC.png`: `GT = 330.7 mm`, `Pred = 347.0 mm`), partly driven by `pos_weight = 2.269` slightly favoring foreground boundary expansion and coarse `128 × 192` network input resolution.
+### 5.4 Key Findings, Clinical Tolerance & Error Analysis
+1. **Overlap is unchanged, but Perona-Malik despeckling significantly worsens HC error:** Despeckling yielded no statistically significant change in Ellipse Dice (`p = 0.86`, or `p = 0.75` without `10_2HC.png`) or Hausdorff Distance (`p = 0.65`), yet increased Absolute HC Error by **`+0.82 mm`** (`p < 0.001`) overall and **`+0.56 mm`** (`p < 0.001`) even after excluding `10_2HC.png`.
+2. **Despeckling amplifies systematic overestimation in mid and late gestation:** The outward signed-error shift (`despeckled − raw_norm`) is highly significant in the 2nd-trimester (`+0.90 mm`, `p < 0.001`) and 3rd-trimester (`+2.38 mm`, `p < 0.001`) proxy groups, and not statistically significant in the 1st-trimester group (`p = 0.27`).
+3. **Both models systematically overestimate on average:** Even for the stronger `raw_norm` baseline, the mean signed bias of **`+1.00 mm`** (`95% CI: +0.48 to +1.56 mm`) excludes zero, driven by outward boundary dilation from `pos_weight = 2.269` and coarse `128 × 192` input resolution.
+4. **Worst `raw_norm` cases & clinical tolerance rates:** All largest `raw_norm` errors are positive overestimates—`999_HC.png` (`+16.3 mm`), `962_HC.png` (`+13.0 mm`), `895_2HC.png` (`+10.8 mm`), `672_HC.png` (`+10.0 mm`), and `11_2HC.png` (`+9.7 mm`). Overall, **`90.2%` (`138/153`)** of `raw_norm` test scans are within **`5 mm`** and **`52.9%` (`81/153`)** are within **`2 mm`** (compared with `83.0%` within `5 mm` and `47.7%` within `2 mm` for `despeckled`).
+5. **Least-squares ellipse fitting consistently improves Dice on both arms:** Converting cleaned U-Net masks to fitted ellipses improved mean DSC from `96.82% -> 97.12%` (`+0.30%`) on `raw_norm` and `96.30% -> 96.61%` (`+0.31%`) on `despeckled`, confirming that geometric fitting smoothly bridges shadowed cranial arcs.
 
 ---
 

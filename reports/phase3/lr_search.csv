@@ -1,0 +1,4 @@
+run_name,arch,encoder,pretrained,input_size,lr,epochs_run,best_epoch,best_val_dice_pct,best_val_iou_pct,elapsed_s
+lr_0.001,unet,resnet18,True,128x192,0.001,6,5,97.17,94.54,372.9
+lr_0.0003,unet,resnet18,True,128x192,0.0003,6,5,96.92,94.1,361.5
+lr_0.0001,unet,resnet18,True,128x192,0.0001,6,5,96.12,92.71,366.3

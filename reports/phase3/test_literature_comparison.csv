@@ -1,0 +1,5 @@
+method,eval_set,ellipse_dsc_pct,mean_ad_mm,note
+van den Heuvel et al. (2018),Official HC18 test (n=335),97.0,2.8,Indicative comparison only
+Sobhaninia et al. (2019),Official HC18 test (n=335),96.84,2.12,Indicative comparison only
+Baseline U-Net (Phase 2),Internal held-out test (n=153),97.12,2.45,Our Phase 2 baseline
+Final Model: 7. Ensemble (ResNet18 + ResNet34) + TTA,Internal held-out test (n=153),97.66,2.03,Selected on validation set only

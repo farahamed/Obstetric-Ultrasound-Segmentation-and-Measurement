@@ -1,0 +1,4 @@
+source,n_normal,false_flag_rate_pct,n_sim_abnormal_3to4wk,overall_catch_rate_pct,small_for_dates_caught_pct,large_for_dates_caught_pct
+Expert HC (oracle),122,0.0,472,96.0,92.2,100.0
+Final Model (Phase 3),122,0.0,472,95.1,90.9,99.6
+Baseline U-Net (Phase 2),122,0.0,472,94.7,89.7,100.0

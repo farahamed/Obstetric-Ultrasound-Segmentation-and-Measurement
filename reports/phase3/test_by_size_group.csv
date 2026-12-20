@@ -1,0 +1,7 @@
+model,size_group,n,ellipse_dsc_pct,hd_mm,mean_ad_mm,mean_md_mm,mean_pct_error,mean_ga_err_days
+Baseline U-Net (Phase 2),"Small heads, HC < 100 mm (approx. 1st trimester, < ~14.2 wk)",30,94.15,1.66,2.86,0.75,4.12,1.71
+Baseline U-Net (Phase 2),"Medium heads, HC 100-250 mm (approx. 2nd trimester, ~14.2-27.1 wk)",96,97.94,1.34,1.89,0.87,1.06,1.13
+Baseline U-Net (Phase 2),"Large heads, HC > 250 mm (approx. 3rd trimester, > ~27.1 wk)",27,97.49,2.74,4.0,1.75,1.36,3.73
+Final Model (7. Ensemble (ResNet18 + ResNet34) + TTA),"Small heads, HC < 100 mm (approx. 1st trimester, < ~14.2 wk)",30,96.1,1.03,1.83,0.65,2.62,1.1
+Final Model (7. Ensemble (ResNet18 + ResNet34) + TTA),"Medium heads, HC 100-250 mm (approx. 2nd trimester, ~14.2-27.1 wk)",96,98.05,1.27,1.63,0.13,0.93,0.97
+Final Model (7. Ensemble (ResNet18 + ResNet34) + TTA),"Large heads, HC > 250 mm (approx. 3rd trimester, > ~27.1 wk)",27,97.98,2.32,3.65,1.39,1.22,3.46

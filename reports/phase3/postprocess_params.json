@@ -1,0 +1,6 @@
+{
+  "threshold": 0.6,
+  "morph_close_kernel": 0,
+  "selected_on": "val",
+  "val_mae_mm": 1.909
+}

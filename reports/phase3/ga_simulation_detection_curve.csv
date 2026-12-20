@@ -1,0 +1,31 @@
+source,scenario,offset_weeks,detection_rate_pct
+Baseline U-Net (Phase 2),large_for_dates,1,26.9
+Baseline U-Net (Phase 2),large_for_dates,2,83.8
+Baseline U-Net (Phase 2),large_for_dates,3,100.0
+Baseline U-Net (Phase 2),large_for_dates,4,100.0
+Baseline U-Net (Phase 2),large_for_dates,5,100.0
+Baseline U-Net (Phase 2),small_for_dates,1,10.7
+Baseline U-Net (Phase 2),small_for_dates,2,82.8
+Baseline U-Net (Phase 2),small_for_dates,3,88.5
+Baseline U-Net (Phase 2),small_for_dates,4,90.9
+Baseline U-Net (Phase 2),small_for_dates,5,95.7
+Expert HC (oracle),large_for_dates,1,4.2
+Expert HC (oracle),large_for_dates,2,79.5
+Expert HC (oracle),large_for_dates,3,100.0
+Expert HC (oracle),large_for_dates,4,100.0
+Expert HC (oracle),large_for_dates,5,100.0
+Expert HC (oracle),small_for_dates,1,4.9
+Expert HC (oracle),small_for_dates,2,82.8
+Expert HC (oracle),small_for_dates,3,91.0
+Expert HC (oracle),small_for_dates,4,93.4
+Expert HC (oracle),small_for_dates,5,96.6
+Final Model (Phase 3),large_for_dates,1,19.3
+Final Model (Phase 3),large_for_dates,2,85.5
+Final Model (Phase 3),large_for_dates,3,99.1
+Final Model (Phase 3),large_for_dates,4,100.0
+Final Model (Phase 3),large_for_dates,5,100.0
+Final Model (Phase 3),small_for_dates,1,13.1
+Final Model (Phase 3),small_for_dates,2,85.2
+Final Model (Phase 3),small_for_dates,3,90.2
+Final Model (Phase 3),small_for_dates,4,91.7
+Final Model (Phase 3),small_for_dates,5,94.9

@@ -1,0 +1,8 @@
+model,description,pixel_dsc_pct,sensitivity_pct,specificity_pct,precision_pct,accuracy_pct,auc_roc,ellipse_dsc_pct,ellipse_dsc_sd,hd_mm,hd95_mm,mean_ad_mm,sd_ad_mm,median_ad_mm,mean_md_mm,mean_pct_error,mean_ga_err_days,within_2mm_pct,within_5mm_pct,is_final
+"1. Baseline U-Net (Phase 2, 128x192, scratch)",BaselineUNet (base=8) @ 128x192,97.25,97.27,98.84,97.23,98.38,0.99893,97.12,2.34,1.65,1.53,2.45,2.55,1.88,1.0,1.72,1.71,52.9,90.2,False
+"2. U-Net / ResNet18 (128x192, from scratch)",unet / resnet18 (from scratch) @ 128x192,97.38,97.82,98.71,96.94,98.45,0.99906,97.28,2.33,1.57,1.46,2.77,3.0,1.97,1.9,1.82,1.99,50.3,85.6,False
+"3. U-Net / ResNet18 (128x192, pretrained)",unet / resnet18 (pretrained) @ 128x192,97.54,97.79,98.87,97.3,98.55,0.99911,97.47,2.08,1.49,1.38,2.2,2.09,1.63,1.19,1.47,1.53,58.8,90.8,False
+"4. U-Net / ResNet18 (192x288, pretrained)",unet / resnet18 (pretrained) @ 192x288,97.44,97.16,99.05,97.72,98.5,0.9989,97.47,1.85,1.53,1.41,2.17,1.93,1.69,0.28,1.43,1.52,58.8,91.5,False
+"5. U-Net / ResNet34 (256x384, pretrained)",unet / resnet34 (pretrained) @ 256x384,97.47,97.46,98.95,97.48,98.51,0.99897,97.34,2.77,1.54,1.42,2.38,2.68,1.6,1.08,1.63,1.71,58.8,89.5,False
+"6. U-Net / ResNet34 (256x384, pretrained) + TTA",unet / resnet34 (pretrained) @ 256x384 + flip TTA,97.51,97.54,98.95,97.48,98.53,0.99908,97.41,2.54,1.52,1.4,2.36,2.63,1.59,1.15,1.6,1.69,58.8,90.2,False
+7. Ensemble (ResNet18 + ResNet34) + TTA,unet / resnet18 (pretrained) @ 192x288 + unet / resnet34 (pretrained) @ 256x384 + flip TTA,97.62,97.4,99.11,97.85,98.6,0.99916,97.66,1.45,1.41,1.29,2.03,1.84,1.51,0.46,1.31,1.44,62.7,94.8,True

@@ -16,6 +16,7 @@ from src.evaluation.pixel_metrics import (
     plot_roc_curves,
     results_to_dataframe,
 )
+from src.evaluation.stats_analysis import bootstrap_mean_ci, compute_paired_statistical_comparison
 
 __all__ = [
     "dice_coefficient_pct",
@@ -30,4 +31,6 @@ __all__ = [
     "plot_confusion_matrices",
     "plot_roc_curves",
     "plot_literature_comparison",
+    "bootstrap_mean_ci",
+    "compute_paired_statistical_comparison",
 ]

@@ -1,0 +1,5 @@
+metric,n,raw_norm_mean,raw_norm_ci95,despeckled_mean,despeckled_ci95,diff_dsp_minus_raw,diff_ci95,wilcoxon_p,p_formatted
+Ellipse Dice (%),153,97.12,96.73 to 97.47,96.61,95.12 to 97.47,-0.51,-1.73 to +0.17,0.8604705029364539,0.8605
+Absolute HC error (mm),153,2.45,2.07 to 2.87,3.27,2.66 to 4.02,0.82,+0.37 to +1.44,3.7660903468688417e-06,< 0.001
+Signed HC error (mm),153,1.0,0.47 to 1.55,1.74,0.86 to 2.52,0.74,-0.01 to +1.25,7.015490879410923e-15,< 0.001
+Hausdorff distance (mm),153,1.65,1.49 to 1.81,1.79,1.53 to 2.17,0.15,-0.06 to +0.46,0.6467342129248326,0.6467

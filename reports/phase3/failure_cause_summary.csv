@@ -1,0 +1,6 @@
+cause,n_cases,mean_ad_mm,mean_dsc_pct,share_of_flagged_pct
+large_head_coarse_spacing,7,7.97,97.25,53.8
+localized_wall_shadowing,7,5.37,93.35,53.8
+small_head,5,3.98,91.71,38.5
+mask_leak,1,4.63,89.3,7.7
+other_boundary_ambiguity,1,6.08,96.18,7.7
